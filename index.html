@@ -5871,6 +5871,38 @@ async function flushCloudSync(username){
    kosong (HP baru, install ulang, browser beda, dsb). Tiap nilai diambil
    yang paling besar di antara lokal & cloud (achievement digabung, bukan
    dibandingkan), lalu kedua sisi disamakan. */
+/* Pulihkan progres game tertanam (level, koin, skin, dll) dari cloud ke localStorage
+   perangkat ini. Cloud menyimpannya sebagai field "embedGameData.<game>.<key>" (nama
+   field harfiah dengan titik) atau sebagai map embedGameData; baca keduanya. Hanya
+   mengisi kunci yang BELUM ada di perangkat, jadi progres lokal yang lebih baru
+   tidak tertimpa. */
+function restoreEmbedGameData(rec){
+  try{
+    if(!rec) return 0;
+    const IDS = ['g-turbo-derby','g-hutan-petualangan','g-kebun-permen','g-bola-gacor','g-ular-neon','g-roket-asteroid','g-peri-bintang','g-pasar-malam','g-neon-serpent','g-ludo-raja','g-salon-cantik','g-bom-bomber','g-halloween-knife','g-slice'];
+    const PFX = 'sann_game_';
+    let n = 0;
+    const put = (gid, key, value)=>{
+      if(typeof value !== 'string' || !key) return;
+      const fk = PFX + gid + '_' + key;
+      if(localStorage.getItem(fk) === null){ localStorage.setItem(fk, value); n++; }
+    };
+    Object.keys(rec).forEach(fk=>{
+      if(fk.indexOf('embedGameData.') !== 0) return;
+      const rest = fk.slice(14);
+      const gid = IDS.find(g=>rest.indexOf(g + '.') === 0);
+      if(gid) put(gid, rest.slice(gid.length + 1), rec[fk]);
+    });
+    const m = rec.embedGameData;
+    if(m && typeof m === 'object'){
+      Object.keys(m).forEach(gid=>{
+        if(!IDS.includes(gid) || !m[gid] || typeof m[gid] !== 'object') return;
+        Object.keys(m[gid]).forEach(k=>put(gid, k, m[gid][k]));
+      });
+    }
+    return n;
+  }catch(e){ console.error('Gagal pulihkan data game tertanam:', e); return 0; }
+}
 async function syncProfileWithCloud(username){
   if(!username) return;
   try{
@@ -5944,6 +5976,8 @@ async function syncProfileWithCloud(username){
         try{ const _me = currentUsername(); if(_me) pulledKeys.forEach(k=>fsPushHighscore(_me, k, localScores[k])); }catch(e){}
       }
     }
+
+    restoreEmbedGameData(rec);
 
     if(changed){
       saveProfile(p);
