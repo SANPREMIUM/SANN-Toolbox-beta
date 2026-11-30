@@ -5910,23 +5910,39 @@ async function syncProfileWithCloud(username){
 
     // Highscore game: sebagian game "lebih kecil = lebih bagus" (langkah/
     // percobaan tersedikit), sisanya "lebih besar = lebih bagus" (skor).
-    if(rec && rec.gameScores){
+    // Versi lama menulis skor ke cloud sebagai field bernama literal "gameScores.<key>"
+    // (bukan di dalam map gameScores). Baca keduanya supaya skor lama ikut pulih.
+    const cloudScores = Object.assign({}, (rec && rec.gameScores) || {});
+    if(rec){
+      Object.keys(rec).forEach(fk=>{
+        if(fk.indexOf('gameScores.')===0 && typeof rec[fk]==='number'){
+          const gk = fk.slice(11);
+          if(cloudScores[gk]===undefined) cloudScores[gk] = rec[fk];
+        }
+      });
+    }
+    if(Object.keys(cloudScores).length){
       const lowerBetterKeys = {'g-tebakangka':true,'g-memory':true,'g-reaction':true,'g-sliding':true};
       const active = activeGameIds();
       const localScores = DB.get('gameScores', {});
       let scoresChanged = false;
-      Object.keys(rec.gameScores).forEach(key=>{
+      const pulledKeys = [];
+      Object.keys(cloudScores).forEach(key=>{
         // Jangan tarik balik skor game yang sudah dihapus dari GAME
         // CENTER — kalau tidak, data lama yang belum sempat dibersihkan
         // di cloud bisa "hidup lagi" di device ini.
         if(!active.includes(key)) return;
-        const cloudVal = rec.gameScores[key];
+        const cloudVal = cloudScores[key];
         const localVal = localScores[key];
         const lowerBetter = !!lowerBetterKeys[key];
         const cloudIsBetter = (localVal===undefined) || (lowerBetter ? cloudVal < localVal : cloudVal > localVal);
-        if(cloudIsBetter){ localScores[key] = cloudVal; scoresChanged = true; }
+        if(cloudIsBetter){ localScores[key] = cloudVal; scoresChanged = true; pulledKeys.push(key); }
       });
-      if(scoresChanged){ DB.set('gameScores', localScores); changed = true; }
+      if(scoresChanged){
+        DB.set('gameScores', localScores); changed = true;
+        // tulis ulang ke cloud dengan format yang benar (di dalam map gameScores)
+        try{ const _me = currentUsername(); if(_me) pulledKeys.forEach(k=>fsPushHighscore(_me, k, localScores[k])); }catch(e){}
+      }
     }
 
     if(changed){
@@ -20943,7 +20959,7 @@ function saveHighscore(key, val, higherBetter=true){
 async function fsPushHighscore(username, key, val){
   if(!username) return;
   try{
-    await db.collection('users').doc(username).set({['gameScores.'+key]: val}, {merge:true});
+    await db.collection('users').doc(username).set({gameScores:{[key]: val}}, {merge:true});
   }catch(e){ console.error('Gagal push highscore ke cloud:', e); }
 }
 
