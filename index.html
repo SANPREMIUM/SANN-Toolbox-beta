@@ -3411,6 +3411,8 @@ var A_CUBE={nm:'Kubus Energi',ds:'Angka persen melayang di depan kubus ikon. Int
      '<div class="imx-num" style="font-size:'+S*.62+'px;margin-top:'+(-S*.22)+'px"><b>0</b><small>%</small></div>'+
      '<div class="imx-tbx" style="font-size:'+S*.115+'px;margin-top:'+(S*.06)+'px">TOOLBOX</div>';
    this.cube=s.visEl.children[0]; this.num=s.visEl.children[1]; this.tbx=s.visEl.children[2]; this.nb=this.num.firstChild; this.ns=this.num.lastChild; this.F=[].slice.call(this.cube.children);
+   /* sisi kubus mengikuti ikon aplikasi yang dipilih (Ganti Ikon Aplikasi); kalau belum ada, pakai gambar bawaan */
+   try{ var _ic=localStorage.getItem('sann_appIconSrc'); if(_ic) this.F.forEach(function(f){ f.style.backgroundImage='url("'+_ic+'")'; }); }catch(e){}
    this.D=[]; for(var i=0;i<6;i++) this.D.push(rnd(-14,14));
    this.dust=[]; for(var j=0;j<60;j++) this.dust.push({a:rnd(0,6.28),r:rnd(.5,1.35),sp:rnd(.15,.7)*(Math.random()<.5?-1:1),y:rnd(-.9,.9),sz:rnd(.8,1.8)});
    this.lastRing=0; this.rings=[];
