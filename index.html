@@ -3598,7 +3598,7 @@ var REG={'x-galaksi':A_GAL,'x-kubus':A_CUBE,'x-warp':A_WARP,'x-gigi':A_GEAR,'x-s
 var inited=false;
 function init(){
   if(inited) return; inited=true;
-  A_WARP.img=new Image(); A_WARP.img.src='./icon-192.png';
+  A_WARP.img=new Image(); A_WARP.img.src=((function(){try{return localStorage.getItem('sann_appIconSrc')}catch(e){return null}})()||'./icon-192.png');
   var pool=TOOL_IDS.slice(),i,j,t;
   for(i=pool.length-1;i>0;i--){ j=Math.floor(Math.random()*(i+1)); t=pool[i]; pool[i]=pool[j]; pool[j]=t; }
   pool.slice(0,14).forEach(function(id){ var im=new Image(); im.onload=function(){ ICONPOOL.push(im); }; im.src='./icon/'+id+'.png'; });
@@ -3699,7 +3699,7 @@ window.SANN_IMX={ids:Object.keys(REG),mount:mount,unmount:unmount,preview:previe
   (function(){
     var im = new Image();
     im.onload = function(){ try{ gimg.setAttribute('href', im.src); gfb.style.display='none'; gic.style.display=''; }catch(e){} };
-    im.src = './icon-192.png';
+    im.src = ((function(){try{return localStorage.getItem('sann_appIconSrc')}catch(e){return null}})()||'./icon-192.png');
   })();
 
   /* ---- audio: AudioContext dibuat sejak awal, dibuka lewat gestur yang sah (pointerup/touchend/click) ---- */
@@ -4141,7 +4141,7 @@ window.SANN_IMX={ids:Object.keys(REG),mount:mount,unmount:unmount,preview:previe
     } else anim = ANIMS[pick](host);
   }catch(e){ anim = null; }
   /* ikon aplikasi (icon-192.png) untuk Terminal, Domino, Orbit; kalau tidak ada, tampilan bawaan tetap dipakai */
-  (function(){ var im = new Image(); im.onload = function(){ try{ if(anim && anim.icon) anim.icon(im.src); }catch(e){} }; im.src = './icon-192.png'; })();
+  (function(){ var im = new Image(); im.onload = function(){ try{ if(anim && anim.icon) anim.icon(im.src); }catch(e){} }; im.src = ((function(){try{return localStorage.getItem('sann_appIconSrc')}catch(e){return null}})()||'./icon-192.png'); })();
 
   /* ---- progres: fase A 0->90% pelan (6,5 dtk); saat siap: sisa ke 100% cepat ---- */
   var STX = ['Menyiapkan tema…','Memuat tools…','Hampir siap…'];
@@ -18071,10 +18071,13 @@ window.sannIconPick = function(k){
   try{ ok = window.SannApp.setIcon(k); }catch(e){}
   if(!ok){ toast('Gagal mengganti ikon'); return; }
   DB.set('appIcon', k);
+  try{ localStorage.setItem('sann_appIconSrc', o.src); }catch(e){}
   try{ playSfx('select',1.0); }catch(e){}
   toast('Ikon diganti: ' + o.nm + '. Layar utama bisa butuh beberapa detik untuk menyegarkan.');
   if(currentPage==='cat-tampilan' || String(currentPage).indexOf('tool-set-ikon')===0) render();
 };
+/* sinkronkan ikon animasi loading dengan ikon yang sedang aktif (dibaca saat buka aplikasi berikutnya) */
+try{ (function(){ var c=sannIconCur(), o=window.SANN_ICONS.filter(function(x){return x.k===c;})[0]; if(o) localStorage.setItem('sann_appIconSrc', o.src); })(); }catch(e){}
 /* tool: Customization > Ganti Ikon Aplikasi */
 TOOL_RENDERERS['set-ikon'] = (el)=>{
   const inApk = !!(window.SannApp && window.SannApp.setIcon);
