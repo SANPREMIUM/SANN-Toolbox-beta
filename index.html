@@ -2841,7 +2841,7 @@ html body[data-game="1"] #appBgLayer{display:none !important;}
     function dropTimer(id){ var tm=rd(K_TM,{}); if(tm[id]){ delete tm[id]; wr(K_TM,tm); } pushAll(); }
 
     window.AndroidNative={
-      version:function(){ return '4.0.0'; },
+      version:function(){ return '5.0.0'; },
       permissionStatus:function(){
         var ok=true; try{ ok=!!AL.canNotify(); }catch(e){}
         return JSON.stringify({notifications:ok,exactAlarm:true,batteryOpt:true});
@@ -8150,7 +8150,7 @@ const CATS = [
    {id:'set-font', em:'🔤', nm:'Ganti Font', desc:'Ubah gaya huruf di seluruh aplikasi'},
    {id:'set-loading', em:'⏳', nm:'Ganti Animasi Loading', desc:'Pilih gaya animasi saat aplikasi dibuka: Tangga, Terminal Boot, Domino, Orbit Tools, Neon SANN, Bima Sakti, Kubus Energi, Gerbang Warp, dll'},
    {id:'set-bottombar', em:'📱', nm:'Gaya Bottom Bar', desc:'Pilih gaya bar navigasi bawah: Pill Geser, Roda Putar, Launchpad, Dua Jempol, Palet Cari, Orb, Pulau, dll'},
-   {id:'set-beranda', em:'🏠', nm:'Gaya Beranda', desc:'Ganti susunan Beranda: Klasik, Dasbor, Orbit, Aurora Kaca, Cover Flow, Pixel Arcade, Metro, Kokpit, Bioskop, Jam Dinding, Peluncur'},
+   {id:'set-beranda', em:'🏠', nm:'Gaya Beranda', desc:'Ganti susunan Beranda: Klasik, Dasbor, Orbit, Aurora Kaca, Cover Flow, Pixel Arcade, Metro, Kokpit, Bioskop, Jam Dinding, Peluncur — atau buat gaya beranda sendiri'},
    {id:'set-ikon', em:'◈', nm:'Ganti Ikon Aplikasi', desc:'Ganti ikon SANN Toolbox di layar utama HP: Ungu Terang, Neon Gelap, Hitam Emas, Biru Terang (khusus APK versi 5)'},
  ]},
  {id:'horror', em:'👻', nm:'SANN Dark Room', desc:'Cerita seram & misteri', tools:[
@@ -8609,10 +8609,11 @@ const HOME_LAYOUTS = [
   {k:'obsidian', nm:'Obsidian', ds:'Panggung tengah: avatar bercincin XP diapit tombol Skor dan Game, tanggal lengkap, kategori berupa kartu tinggi yang digeser, lalu misi harian', pv:'<circle cx="24" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="8" r="3" opacity=".6"/><circle cx="38" cy="8" r="3" opacity=".6"/><rect x="3" y="17" width="9" height="9" rx="2.5"/><rect x="14" y="17" width="9" height="9" rx="2.5"/><rect x="25" y="17" width="9" height="9" rx="2.5"/><rect x="36" y="17" width="9" height="9" rx="2.5"/>'}
 ];
 function homeSetLayout(k){
-  if(!HOME_LAYOUTS.some(x=>x.k===k)) k='klasik';
+  const cu = (typeof k==='string' && k.indexOf('cu:')===0) ? hcuGet(k.slice(3)) : null;
+  if(!cu && !HOME_LAYOUTS.some(x=>x.k===k)) k='klasik';
   DB.set('homeLayout', k);
   try{ playSfx('select',1.0); }catch(e){}
-  const x = HOME_LAYOUTS.find(y=>y.k===k);
+  const x = cu || HOME_LAYOUTS.find(y=>y.k===k);
   toast('Beranda: ' + (x?x.nm:k));
   render();
 }
@@ -8880,7 +8881,164 @@ function renderHomeAlt(L){
     </div>`;
   return `<div class="hmx hmx-${L}">${body}</div>`;
 }
+/* ---- Gaya Beranda: Buatan Sendiri (hcu) — susun bagian, gaya kartu, kategori & landscape sendiri ---- */
+const HCU_BLOCKS = [
+  {t:'sapa',     nm:'Sapaan & Jam',          ds:'Salam, nama, jam dan tanggal'},
+  {t:'level',    nm:'Level & XP',            ds:'Bar XP dan streak'},
+  {t:'cari',     nm:'Kotak Cari',            ds:'Cari tool, game, kategori'},
+  {t:'pintasan', nm:'Pintasan',              ds:'Profil, Skor, Game, Acak'},
+  {t:'lanjut',   nm:'Lanjutkan & Hari Ini',  ds:'Tool terakhir + tool hari ini'},
+  {t:'favorit',  nm:'Favorit',               ds:'Tool berbintang'},
+  {t:'terbaru',  nm:'Baru Digunakan',        ds:'Tool yang terakhir dibuka'},
+  {t:'misi',     nm:'Misi Harian',           ds:'Misi + tombol klaim'},
+  {t:'streak',   nm:'Streak Minggu Ini',     ds:'7 hari aktif'},
+  {t:'kategori', nm:'Kategori',              ds:'Semua kategori tool'},
+  {t:'teks',     nm:'Catatan / Motto',       ds:'Tulisan bebas buatanmu'}
+];
+const HCU_OPTS = [
+  {k:'kartu',  nm:'Gaya kartu',      v:[['solid','Solid'],['kaca','Kaca'],['garis','Garis'],['polos','Tanpa kotak']]},
+  {k:'hero',   nm:'Kartu sapaan',    v:[['gradasi','Gradasi lembut'],['aksen','Warna aksen'],['polos','Polos']]},
+  {k:'katGaya',nm:'Tampilan kategori',v:[['grid','Kartu 2 kolom'],['ikon','Ikon aplikasi'],['daftar','Daftar'],['geser','Geser samping']]},
+  {k:'warnaKat',nm:'Warna kategori', v:[['neon','Warna-warni'],['aksen','Ikut aksen']]},
+  {k:'ikon',   nm:'Bentuk ikon',     v:[['kotak','Kotak'],['bulat','Bulat']]},
+  {k:'rata',   nm:'Rata teks sapaan',v:[['kiri','Kiri'],['tengah','Tengah']]},
+  {k:'avatar', nm:'Avatar di sapaan',v:[['ya','Tampil'],['tidak','Sembunyi']]},
+  {k:'ls',     nm:'Susunan landscape',v:[['dua','2 kolom'],['satu','1 kolom']]}
+];
+function hcuDefault(nm){
+  const on = {sapa:1,level:1,cari:1,pintasan:1,lanjut:1,favorit:1,misi:1,kategori:1};
+  const right = {favorit:1,terbaru:1,kategori:1,streak:1};
+  return {id:'cu'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), nm:nm||'Gaya Saya',
+    blocks:HCU_BLOCKS.map(b=>({t:b.t, on:!!on[b.t], side:right[b.t]?'r':'l'})),
+    kartu:'solid', hero:'gradasi', katGaya:'grid', warnaKat:'neon', ikon:'kotak', rata:'kiri', avatar:'ya', ls:'dua',
+    sudut:20, jarak:12, teks:'Tetap semangat hari ini!'};
+}
+function hcuList(){ const a = DB.get('homeCustom', []); return Array.isArray(a) ? a : []; }
+function hcuSave(list){ DB.set('homeCustom', list); }
+function hcuFix(c){
+  const d = hcuDefault(); c = Object.assign({}, d, c||{});
+  const have = (Array.isArray(c.blocks)?c.blocks:[]).filter(b=>b && HCU_BLOCKS.some(x=>x.t===b.t));
+  HCU_BLOCKS.forEach(b=>{ if(!have.some(x=>x.t===b.t)) have.push({t:b.t, on:false, side:'l'}); });
+  c.blocks = have; c.sudut = Math.max(0, Math.min(30, +c.sudut||0)); c.jarak = Math.max(4, Math.min(24, +c.jarak||12));
+  return c;
+}
+function hcuGet(id){ const c = hcuList().find(x=>x.id===id); return c ? hcuFix(c) : null; }
+
+function hcuRender(c, preview){
+  c = hcuFix(c);
+  const p = getProfile(), lv = calcLevel(p.xp), pct = Math.min(100, lv.cur/lv.need*100);
+  const uname = currentUsername(), nm = uname ? escapeHtml(uname) : '';
+  const favItems = getFavs().map(id=>findTool(id)).filter(Boolean);
+  const recItems = (DB.get('recent', [])||[]).map(r=>findTool(r.id)).filter(Boolean);
+  const all = allTools();
+  const d0 = new Date(), dseed = d0.getFullYear()*372 + d0.getMonth()*31 + d0.getDate();
+  const tod = all.length ? all[(dseed*7919) % all.length] : null;
+  const last = recItems[0] || null;
+  const z = n=>String(n).padStart(2,'0'), clk = z(d0.getHours())+'.'+z(d0.getMinutes());
+  let tgl=''; try{ tgl = d0.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); }catch(e){}
+  const q = questState(), doneN = QUESTS.filter(d=>q.claimed[d.id]).length;
+  const tool = t=> `<div class="hcu-tool" onclick="nav('tool-${t.id}')"><div class="hcu-ic">${icoImg(t.id,t.em)}</div><span>${escapeHtml(t.nm)}</span></div>`;
+  const lbl = (t,em)=> `<div class="hcu-lbl">${t}${em?` <em>${em}</em>`:''}</div>`;
+  const B = {
+    sapa: ()=> `<div class="hcu-card hcu-hero" onclick="nav('profil')">
+        ${c.avatar==='ya'?`<div class="hcu-av"><img ${preview?'':'id="homeAvatarImg" '}loading="lazy" src="${avatarSrc('avatar-1')}" alt="" onerror="this.style.display='none'"><b>Lv ${lv.level}</b></div>`:''}
+        <div class="hcu-htx"><div class="hcu-hi">${getGreeting()}${nm?', <span class="gr-name">'+nm+'</span>':''}</div><div class="hcu-clk"><b data-hn-time>${clk}</b><span>${tgl}</span></div></div></div>`,
+    level: ()=> `<div class="hcu-card hcu-lv" onclick="nav('profil')"><div class="hcu-lvt"><span>Level ${lv.level} · ${lv.cur}/${lv.need} XP</span><b><i class=svi-flame></i> ${p.streak||0} hari</b></div><div class="xpbar"><i style="width:${Math.max(3,pct)}%"></i></div></div>`,
+    cari: ()=> `<div class="hcu-search" onclick="nav('search')"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Cari tool, game, kategori…</span></div>`,
+    pintasan: ()=> `<div class="hcu-sc">${[[icoImg('profil','⭐'),'Profil',`nav('profil')`],[icoImg('skor','🏆'),'Papan Skor',`nav('leaderboard')`],[icoImg('game','🎮'),'Game',`nav('cat-game')`],[_svgAcak('18%'),'Acak','homeRandomTool()']].map(x=>`<div class="hcu-card hcu-scb" onclick="${x[2]}"><div class="hcu-ic">${x[0]}</div><span>${x[1]}</span></div>`).join('')}</div>`,
+    lanjut: ()=> { const big=(t,l)=> t ? `<div class="hcu-card hcu-pick" onclick="nav('tool-${t.id}')"><div class="hcu-ic">${icoImg(t.id,t.em)}</div><div><small>${l}</small><b>${escapeHtml(t.nm)}</b></div></div>` : `<div class="hcu-card hcu-pick" onclick="nav('search')"><div class="hcu-ic">🔎</div><div><small>${l}</small><b>Cari tool</b></div></div>`;
+      return `<div class="hcu-two">${big(last,'Lanjutkan')}${big(tod,'Tool hari ini')}</div>`; },
+    favorit: ()=> `<div class="hcu-sec">${lbl('Favorit')}${favItems.length?`<div class="hcu-hs">${favItems.map(tool).join('')}</div>`:`<div class="hcu-empty">Tekan bintang di halaman tool untuk menambahkannya ke sini.</div>`}</div>`,
+    terbaru: ()=> `<div class="hcu-sec">${lbl('Baru digunakan')}${recItems.length?`<div class="hcu-hs">${recItems.slice(0,10).map(tool).join('')}</div>`:`<div class="hcu-empty">Belum ada tool yang dibuka.</div>`}</div>`,
+    misi: ()=> `<div class="hcu-sec">${lbl('Misi harian', doneN+'/'+QUESTS.length+' selesai')}<div class="hcu-card hcu-misi">${QUESTS.map(d=>{
+        const cur=Math.min(d.target,q[d.key]||0), ready=cur>=d.target, got=!!q.claimed[d.id];
+        const act = got?`<span class="q-done">✓</span>`:ready?`<button class="q-claim" onclick="event.stopPropagation();claimQuest('${d.id}')">Klaim +${d.xp}</button>`:`<span class="q-rw">${cur}/${d.target}</span>`;
+        return `<div class="hcu-q${got?' got':''}"><span>${d.nm}</span>${act}</div>`; }).join('')}</div></div>`,
+    streak: ()=> { const now=new Date(); now.setHours(0,0,0,0); const dow=(now.getDay()+6)%7, L=['S','S','R','K','J','S','M'], act=p.actDays||{}; let n=0;
+      const wk = L.map((l,i)=>{ const d=new Date(now); d.setDate(now.getDate()-dow+i); const on=!!act[d.toDateString()]; if(on) n++;
+        return `<div class="wk-day ${on?'on':(i>dow?'fut':'off')}${i===dow?' today':''}"><div class="wk-dot">${on?'<i class=svi-flame></i>':''}</div><span>${l}</span></div>`; }).join('');
+      return `<div class="hcu-sec">${lbl('Streak minggu ini', n+'/7 hari')}<div class="hcu-card"><div class="wk-row">${wk}</div></div></div>`; },
+    kategori: ()=> `<div class="hcu-sec">${lbl('Kategori', CATS.length+' kategori')}<div class="hcu-cats">${CATS.map(cc=>`<div class="hcu-cat" style="${catNeon(cc)}" onclick="nav('cat-${cc.id}')"><div class="hcu-cic">${icoImg(cc.id,cc.em)}</div><div class="hcu-ctx"><b>${cc.nm}</b><span>${cc.tools.length} tools</span></div><i>›</i></div>`).join('')}</div></div>`,
+    teks: ()=> (c.teks||'').trim() ? `<div class="hcu-card hcu-note">${escapeHtml(c.teks).replace(/\n/g,'<br>')}</div>` : ''
+  };
+  const two = c.ls !== 'satu';
+  let iL=0, iR=0, L='', R='';
+  c.blocks.forEach((b,i)=>{ if(!b.on || !B[b.t]) return; const h = B[b.t](); if(!h) return;
+    const w = `<div class="hcu-b hcu-b-${b.t}" style="order:${i}">${h}</div>`;
+    if(two && b.side==='r'){ R += w; iR++; } else { L += w; iL++; } });
+  if(!iL && !iR) L = `<div class="hcu-empty" style="text-align:center;padding:30px 10px;">Belum ada bagian yang dinyalakan.<br>Buka Customization › Gaya Beranda untuk menyusunnya.</div>`;
+  const cls = ['hcu','k-'+c.kartu,'h-'+c.hero,'c-'+c.katGaya,'w-'+c.warnaKat,'i-'+c.ikon,'a-'+c.rata, two&&iR&&iL?'ls2':'ls1', preview?'hcu-pv':''].join(' ');
+  return `<div class="${cls}" style="--hcu-r:${c.sudut}px;--hcu-g:${c.jarak}px"><div class="hcu-l">${L}</div>${R?`<div class="hcu-r">${R}</div>`:''}</div>`;
+}
+function renderHomeCustom(id){ const c = hcuGet(id); return c ? hcuRender(c) : null; }
+
+/* Editor gaya buatan sendiri (dipakai di tool Customization > Gaya Beranda) */
+function hcuEditor(el, id, back){
+  let c = id ? hcuGet(id) : null; const isNew = !c;
+  if(!c) c = hcuDefault('Gaya Saya ' + (hcuList().length+1));
+  let pvMode = 'pt';
+  const esc = s=>escapeHtml(String(s==null?'':s));
+  function pv(){
+    const box = el.querySelector('.hcue-pv'); if(!box) return;
+    const W = pvMode==='ls' ? 780 : 380, H = pvMode==='ls' ? 380 : 700;
+    const avail = Math.max(200, box.clientWidth - 2), s = Math.min(1, avail / W);
+    box.innerHTML = `<div class="hcue-pvi ${pvMode==='ls'?'hcu-fls':''}" style="width:${W}px;height:${H}px;transform:scale(${s})">${hcuRender(c, true)}</div>`;
+    box.style.height = Math.round(H*s+2)+'px';
+  }
+  function draw(){
+    const rows = c.blocks.map((b,i)=>{ const meta = HCU_BLOCKS.find(x=>x.t===b.t)||{nm:b.t,ds:''};
+      return `<div class="hcue-blk${b.on?' on':''}">
+        <button class="hcue-tg" data-on="${i}" title="Tampil/sembunyi">${b.on?'<i class=svi-check></i>':''}</button>
+        <div class="hcue-bt"><b>${meta.nm}</b><span>${meta.ds}</span></div>
+        ${c.ls!=='satu'?`<button class="hcue-side" data-side="${i}" title="Kolom saat landscape">${b.side==='r'?'Kanan':'Kiri'}</button>`:''}
+        <button class="hcue-mv" data-up="${i}" ${i===0?'disabled':''}>▲</button><button class="hcue-mv" data-dn="${i}" ${i===c.blocks.length-1?'disabled':''}>▼</button></div>`; }).join('');
+    const opts = HCU_OPTS.map(o=>`<div class="hcue-og"><div class="hcue-ol">${o.nm}</div><div class="hcue-ch">${o.v.map(v=>`<button class="${c[o.k]===v[0]?'on':''}" data-ok="${o.k}" data-ov="${v[0]}">${v[1]}</button>`).join('')}</div></div>`).join('');
+    el.innerHTML = `<div class="hcue">
+      <div class="back-link" id="hcueBack" style="cursor:pointer;margin-bottom:8px;">← Gaya Beranda</div>
+      <div class="card"><div style="font-family:var(--font-display);font-size:18px;font-weight:700;">${isNew?'Buat Gaya Beranda':'Edit Gaya Beranda'}</div>
+        <p style="margin:6px 0 10px;font-size:13.5px;color:var(--muted);">Nyalakan bagian yang mau tampil, atur urutannya dengan ▲▼, lalu pilih gayanya. Pratinjau langsung berubah.</p>
+        <input class="input" id="hcueNm" maxlength="30" value="${esc(c.nm)}" placeholder="Nama gaya" style="width:100%;box-sizing:border-box;"></div>
+      <div class="hcue-pvh"><div class="section-label" style="margin:0;">Pratinjau</div><div class="hcue-ch"><button class="${pvMode==='pt'?'on':''}" data-pv="pt">Potret</button><button class="${pvMode==='ls'?'on':''}" data-pv="ls">Lanskap</button></div></div>
+      <div class="hcue-pv"></div>
+      <div class="section-label">Bagian Beranda</div>
+      <div class="hcue-blks">${rows}</div>
+      ${c.blocks.some(b=>b.t==='teks'&&b.on)?`<div class="card" style="margin-top:10px;"><div class="hcue-ol">Isi catatan / motto</div><textarea class="input" id="hcueTx" rows="2" maxlength="160" style="width:100%;box-sizing:border-box;resize:vertical;">${esc(c.teks)}</textarea></div>`:''}
+      <div class="section-label">Gaya</div>
+      <div class="card">${opts}
+        <div class="hcue-og"><div class="hcue-ol">Lengkungan sudut <em id="hcueSdV">${c.sudut}px</em></div><input type="range" min="0" max="30" value="${c.sudut}" id="hcueSd" style="width:100%"></div>
+        <div class="hcue-og"><div class="hcue-ol">Jarak antar bagian <em id="hcueJrV">${c.jarak}px</em></div><input type="range" min="4" max="24" value="${c.jarak}" id="hcueJr" style="width:100%"></div>
+      </div>
+      <button class="btn" id="hcueSave" style="width:100%;margin-top:4px;">Simpan & Pakai</button>
+      <button class="btn secondary" id="hcueCancel" style="width:100%;margin-top:8px;">Batal</button>
+    </div>`;
+    pv();
+    const $ = s=>el.querySelector(s);
+    $('#hcueNm').oninput = e=>{ c.nm = e.target.value; };
+    if($('#hcueTx')) $('#hcueTx').oninput = e=>{ c.teks = e.target.value; pv(); };
+    $('#hcueSd').oninput = e=>{ c.sudut = +e.target.value; $('#hcueSdV').textContent = c.sudut+'px'; pv(); };
+    $('#hcueJr').oninput = e=>{ c.jarak = +e.target.value; $('#hcueJrV').textContent = c.jarak+'px'; pv(); };
+    el.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{ pvMode = b.dataset.pv; draw(); });
+    el.querySelectorAll('[data-on]').forEach(b=>b.onclick=()=>{ const x=c.blocks[+b.dataset.on]; x.on=!x.on; draw(); });
+    el.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>{ const x=c.blocks[+b.dataset.side]; x.side = x.side==='r'?'l':'r'; draw(); });
+    el.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.up; if(i>0){ const t=c.blocks[i]; c.blocks[i]=c.blocks[i-1]; c.blocks[i-1]=t; draw(); } });
+    el.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.dn; if(i<c.blocks.length-1){ const t=c.blocks[i]; c.blocks[i]=c.blocks[i+1]; c.blocks[i+1]=t; draw(); } });
+    el.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{ c[b.dataset.ok] = b.dataset.ov; draw(); });
+    const keepY = fn=>{ const y = window.scrollY; fn(); window.scrollTo(0,y); };
+    el.querySelectorAll('[data-pv],[data-on],[data-side],[data-up],[data-dn],[data-ok]').forEach(b=>{ const f=b.onclick; b.onclick=()=>keepY(f); });
+    $('#hcueBack').onclick = $('#hcueCancel').onclick = ()=>back();
+    $('#hcueSave').onclick = ()=>{
+      c.nm = (c.nm||'').trim() || 'Gaya Saya';
+      const list = hcuList(), i = list.findIndex(x=>x.id===c.id);
+      if(i>=0) list[i] = c; else list.push(c);
+      hcuSave(list);
+      homeSetLayout('cu:'+c.id);
+      back();
+    };
+  }
+  draw();
+}
 function renderHome(){
+  { const L0 = DB.get('homeLayout','klasik'); if(typeof L0==='string' && L0.indexOf('cu:')===0){ const h = renderHomeCustom(L0.slice(3)); if(h) return h; } }
   { const L = DB.get('homeLayout','klasik'); if(L!=='klasik' && HOME_LAYOUTS.some(x=>x.k===L)) return L==='orbit' ? renderHomeNew(L) : HOME_X[L] ? HOME_X[L]() : renderHomeAlt(L); }
   const p = getProfile();
   const lv = calcLevel(p.xp);
@@ -10733,7 +10891,7 @@ CAT_RENDERERS['tampilan'] = function(c){
       ${tWarna ? `${head(tWarna)}<div class="cz-row">${accDots}</div>` : ''}
       ${tSiap ? `${head(tSiap)}<div class="cz-row">${themeCards}</div>` : ''}
       ${(tFont && fonts.length) ? `${head(tFont)}<div class="cz-row">${fontChips}</div>` : ''}
-      ${tBer ? `${head(tBer)}<div class="cz-row">${HOME_LAYOUTS.map(x=>`<div class="cz-fc ${DB.get('homeLayout','klasik')===x.k?'on':''}" onclick="homeSetLayout('${x.k}')">${x.nm}</div>`).join('')}</div>` : ''}
+      ${tBer ? `${head(tBer)}<div class="cz-row">${HOME_LAYOUTS.map(x=>`<div class="cz-fc ${DB.get('homeLayout','klasik')===x.k?'on':''}" onclick="homeSetLayout('${x.k}')">${x.nm}</div>`).join('')}${hcuList().map(x=>`<div class="cz-fc ${DB.get('homeLayout','klasik')==='cu:'+x.id?'on':''}" onclick="homeSetLayout('cu:${x.id}')">✏️ ${escapeHtml(x.nm||'Gaya Saya')}</div>`).join('')}</div>` : ''}
       ${(tBar && window.BNX_STYLES) ? `${head(tBar)}<div class="cz-row">${BNX_STYLES.map(s=>`<div class="cz-fc ${DB.get('bnStyle','default')===s.id?'on':''}" onclick="bnxPick('${s.id}')">${escapeHtml(s.nm)}</div>`).join('')}</div>` : ''}
       ${(tIkon && window.SANN_ICONS) ? `${head(tIkon)}<div class="cz-row">${window.SANN_ICONS.map(x=>`<div class="cz-ik ${sannIconCur()===x.k?'on':''}" onclick="sannIconPick('${x.k}')"><img src="${x.src}" alt=""><div class="cz-tn">${escapeHtml(x.nm)}</div></div>`).join('')}</div>` : ''}
       <div class="cz-two">
@@ -17100,7 +17258,7 @@ TOOL_RENDERERS['about'] = (el)=>{
     <div class="ab-hero">
       <img class="ab-icon" src="./icon-192.png" alt="SANN Toolbox">
       <div class="ab-name">SANN Toolbox</div>
-      <div class="ab-ver">Versi 4.0.0</div>
+      <div class="ab-ver">Versi 5.0.0</div>
       <p class="ab-desc">Kumpulan tools, kalkulator, game, dan pelacak produktivitas dalam satu aplikasi — dibuat supaya kebutuhan sehari-hari cukup dibuka lewat satu tempat saja di HP kamu.</p>
     </div>
 
@@ -17108,7 +17266,7 @@ TOOL_RENDERERS['about'] = (el)=>{
       <div class="ab-stat"><b>${totalTools}</b><span>Total Tools &amp; Game</span></div>
       <div class="ab-stat"><b>${CATS.length}</b><span>Kategori</span></div>
       <div class="ab-stat"><b>${days}</b><span>Hari sejak dibuat</span></div>
-      <div class="ab-stat"><b>4.0.0</b><span>Versi Aplikasi</span></div>
+      <div class="ab-stat"><b>5.0.0</b><span>Versi Aplikasi</span></div>
     </div>
 
     <div class="ab-maker">
@@ -18436,14 +18594,39 @@ TOOL_RENDERERS['set-ikon'] = (el)=>{
 
 /* tool: Customization > Gaya Beranda */
 TOOL_RENDERERS['set-beranda'] = function(el){
+  const draw = ()=>{
   const cur = DB.get('homeLayout','klasik');
+  const mine = hcuList();
+  const mineHtml = `<div class="section-label">Gaya Buatanmu</div>
+    <div class="hcu-new" id="hcuNew"><span style="font-size:20px;line-height:1;">＋</span> Buat Gaya Beranda Sendiri</div>` +
+    (mine.length ? mine.map(x=>{ const on = cur==='cu:'+x.id, n = (x.blocks||[]).filter(b=>b.on).length;
+      return `<div class="li-row clickable" data-cu="${x.id}" style="${on?'outline:2px solid var(--accent);':''}">
+      <div style="width:44px;height:44px;border-radius:14px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px;background:linear-gradient(135deg,var(--accent),var(--accent-end,var(--accent)));">✏️</div>
+      <div class="li-tx"><b style="font-family:var(--font-display);font-size:15px;">${escapeHtml(x.nm||'Gaya Saya')}</b>${on?' <i class=svi-check style="color:var(--accent)"></i>':''}<br><span style="font-size:12.5px;color:var(--muted);">${n} bagian · kartu ${escapeHtml(x.kartu||'solid')} · kategori ${escapeHtml(x.katGaya||'grid')}</span></div>
+      <div class="hcu-mine-act"><button data-ed="${x.id}" title="Edit">Edit</button><button data-dup="${x.id}" title="Duplikat">⧉</button><button data-del="${x.id}" title="Hapus"><i class=svi-trash></i></button></div></div>`; }).join('')
+    : `<p class="small-note" style="margin-top:0;">Belum ada. Susun sendiri bagian Beranda: sapaan, level, pintasan, favorit, misi, kategori, catatan, plus gaya kartu dan susunan landscape.</p>`);
   el.innerHTML = `<div class="card"><div style="font-family:var(--font-display);font-size:18px;font-weight:700;">Gaya Beranda</div>
-    <p style="margin:6px 0 0;font-size:14px;">Pilih susunan halaman Beranda. Langsung berubah, dan tampil rapi di portrait maupun landscape.</p></div>` +
+    <p style="margin:6px 0 0;font-size:14px;">Pilih susunan halaman Beranda, atau buat gaya sendiri. Langsung berubah, dan tampil rapi di portrait maupun landscape.</p></div>` + mineHtml +
+    `<div class="section-label">Gaya Bawaan</div>` +
     HOME_LAYOUTS.map(x=>`<div class="li-row clickable" data-k="${x.k}" style="${cur===x.k?'outline:2px solid var(--accent);':''}">
       <svg viewBox="0 0 48 28" width="56" height="33" fill="currentColor" style="flex-shrink:0;color:var(--accent);opacity:.85">${x.pv}</svg>
       <div class="li-tx"><b style="font-family:var(--font-display);font-size:15px;">${x.nm}</b>${x.k==='klasik'?' <span style="font-size:11px;color:var(--muted);">(awal)</span>':''}<br><span style="font-size:12.5px;color:var(--muted);">${x.ds}</span></div>
       <span style="color:var(--accent);font-weight:800;">${cur===x.k?'<i class=svi-check></i>':''}</span></div>`).join('');
   [].forEach.call(el.querySelectorAll('[data-k]'), r=>{ r.onclick = ()=>{ homeSetLayout(r.dataset.k); }; });
+  [].forEach.call(el.querySelectorAll('[data-cu]'), r=>{ r.onclick = ()=>{ homeSetLayout('cu:'+r.dataset.cu); }; });
+  el.querySelector('#hcuNew').onclick = ()=>{ hcuEditor(el, null, draw); try{ window.scrollTo(0,0); }catch(e){} };
+  [].forEach.call(el.querySelectorAll('[data-ed]'), b=>{ b.onclick = e=>{ e.stopPropagation(); hcuEditor(el, b.dataset.ed, draw); try{ window.scrollTo(0,0); }catch(e){} }; });
+  [].forEach.call(el.querySelectorAll('[data-dup]'), b=>{ b.onclick = e=>{ e.stopPropagation();
+    const src = hcuGet(b.dataset.dup); if(!src) return; const list = hcuList();
+    const cp = JSON.parse(JSON.stringify(src)); cp.id = hcuDefault().id; cp.nm = (src.nm||'Gaya Saya').slice(0,24)+' (salinan)';
+    list.push(cp); hcuSave(list); toast('Gaya diduplikat'); draw(); }; });
+  [].forEach.call(el.querySelectorAll('[data-del]'), b=>{ b.onclick = e=>{ e.stopPropagation();
+    const x = hcuGet(b.dataset.del); if(!x) return;
+    const doDel = ()=>{ hcuSave(hcuList().filter(y=>y.id!==x.id)); if(DB.get('homeLayout','klasik')==='cu:'+x.id) DB.set('homeLayout','klasik'); toast('Gaya "'+x.nm+'" dihapus'); draw(); };
+    if(typeof showConfirmModal==='function' && document.getElementById('confirmOverlay')) showConfirmModal({title:'Hapus gaya?', message:'"'+x.nm+'" akan dihapus. Kalau sedang dipakai, Beranda kembali ke Klasik.', okText:'HAPUS', cancelText:'BATAL', onOk:doDel});
+    else if(confirm('Hapus gaya "'+x.nm+'"?')) doDel(); }; });
+  };
+  draw();
 };
 
 /* ---------- Tema Siap Pakai ---------- */
@@ -28645,6 +28828,154 @@ html body .chs-root:not(.fs) .chs-btns .btn{flex:1 1 0;}
   html body[data-page="home"] .hbk-l,
   html body[data-page="home"] .hbk-r{padding-bottom:calc(64px + env(safe-area-inset-bottom)) !important;box-sizing:border-box;}
 }
+</style>
+<style id="hcuStyle">
+/* ===== Gaya Beranda: Buatan Sendiri (hcu) ===== */
+.hcu{--hcu-r:20px;--hcu-g:12px;display:flex;flex-direction:column;gap:var(--hcu-g);padding-bottom:8px;}
+.hcu-l,.hcu-r{display:contents;}
+.hcu-b{min-width:0;}
+.hcu .gr-name{background:linear-gradient(90deg,var(--accent),var(--accent-end,var(--accent)));-webkit-background-clip:text;background-clip:text;color:transparent;}
+.hcu-card{border-radius:var(--hcu-r);padding:14px;background:var(--surface);border:1px solid var(--border);box-sizing:border-box;}
+.hcu.k-kaca .hcu-card,.hcu.k-kaca .hcu-search{background:color-mix(in srgb,var(--surface) 55%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:color-mix(in srgb,var(--text,#fff) 14%,transparent);}
+.hcu.k-garis .hcu-card,.hcu.k-garis .hcu-search{background:transparent;border:1.5px solid color-mix(in srgb,var(--accent) 55%,var(--border));}
+.hcu.k-polos .hcu-card{background:transparent;border-color:transparent;padding-left:4px;padding-right:4px;}
+.hcu.k-polos .hcu-search{background:var(--surface2);border-color:transparent;}
+.hcu-lbl{font-family:var(--font-display);font-weight:800;font-size:14px;margin:0 2px;display:flex;align-items:center;gap:8px;}
+.hcu-lbl em{font-style:normal;font-size:11px;color:var(--muted);font-weight:700;}
+.hcu-sec{display:flex;flex-direction:column;gap:8px;min-width:0;}
+.hcu-empty{font-size:12.5px;color:var(--muted);padding:8px 4px;}
+.hcu-ic,.hcu-cic{display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:22px;overflow:hidden;}
+.hcu-ic .icon-img,.hcu-cic .icon-img{width:100%;height:100%;object-fit:contain;padding:18%;box-sizing:border-box;}
+.hcu .hcu-ic,.hcu .hcu-cic{border-radius:calc(var(--hcu-r) * .55 + 4px);}
+.hcu.i-bulat .hcu-ic,.hcu.i-bulat .hcu-cic{border-radius:50%;}
+/* sapaan */
+.hcu-hero{display:flex;align-items:center;gap:12px;cursor:pointer;}
+.hcu.h-gradasi .hcu-hero{background:linear-gradient(135deg,color-mix(in srgb,var(--accent,#6f8dff) 28%,var(--surface)),color-mix(in srgb,var(--accent-end,var(--accent,#a855f7)) 22%,var(--surface)));}
+.hcu.h-aksen .hcu-hero{background:linear-gradient(135deg,var(--accent),var(--accent-end,var(--accent)));border-color:transparent;color:#fff;}
+.hcu.h-aksen .hcu-hero .gr-name{color:#fff;background:none;-webkit-text-fill-color:#fff;}
+.hcu.h-aksen .hcu-hero .hcu-clk,.hcu.h-aksen .hcu-hero .hcu-clk b{color:rgba(255,255,255,.88);}
+.hcu-av{position:relative;flex-shrink:0;width:54px;height:54px;border-radius:50%;background:var(--surface2);border:2px solid var(--accent);box-sizing:border-box;}
+.hcu-av img{border:0 !important;}
+.hcu-av img{width:54px;height:54px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);box-sizing:border-box;background:var(--surface2);}
+.hcu-av b{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);font-size:9.5px;font-weight:800;padding:1px 6px;border-radius:8px;background:var(--accent);color:#fff;white-space:nowrap;}
+.hcu-htx{min-width:0;flex:1;}
+.hcu-hi{font-family:var(--font-display);font-weight:800;font-size:19px;line-height:1.2;}
+.hcu-clk{display:flex;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:3px;}
+.hcu-clk b{font-family:var(--font-mono);color:var(--text);}
+.hcu.a-tengah .hcu-hero{flex-direction:column;text-align:center;}
+.hcu.a-tengah .hcu-clk{justify-content:center;}
+/* level */
+.hcu-lv{cursor:pointer;}
+.hcu-lvt{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:800;}
+/* cari */
+.hcu-search{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border-radius:min(var(--hcu-r),22px);background:var(--surface);border:1px solid var(--border);color:var(--muted);font-size:13.5px;cursor:pointer;}
+/* pintasan */
+.hcu-sc{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.hcu-scb{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 4px;cursor:pointer;min-width:0;}
+.hcu-scb .hcu-ic{width:34px;height:34px;background:var(--surface2);}
+.hcu-scb span{font-size:10.5px;font-weight:700;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.hcu-scb:active,.hcu-pick:active,.hcu-cat:active{transform:scale(.96);}
+/* lanjutkan */
+.hcu-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.hcu-pick{display:flex;align-items:center;gap:10px;padding:12px;cursor:pointer;min-width:0;}
+.hcu-pick .hcu-ic{width:40px;height:40px;background:var(--surface2);}
+.hcu-pick>div:last-child{min-width:0;}
+.hcu-pick small{display:block;font-size:10.5px;color:var(--muted);font-weight:700;}
+.hcu-pick b{display:block;font-size:13px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+/* favorit / terbaru */
+.hcu-hs{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none;}
+.hcu-hs::-webkit-scrollbar{display:none;}
+.hcu-tool{flex-shrink:0;width:64px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;}
+.hcu-tool .hcu-ic{width:48px;height:48px;background:var(--surface);border:1px solid var(--border);}
+.hcu-tool span{font-size:10.5px;font-weight:700;text-align:center;line-height:1.15;max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+/* misi */
+.hcu-misi{padding-top:6px;padding-bottom:6px;}
+.hcu-q{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;font-size:12.5px;border-bottom:1px solid var(--border);}
+.hcu-q:last-child{border-bottom:0;}
+.hcu-q.got span:first-child{text-decoration:line-through;color:var(--muted);}
+/* catatan */
+.hcu-note{font-size:14px;font-weight:700;line-height:1.45;border-left:4px solid var(--accent);}
+.hcu.a-tengah .hcu-note{text-align:center;}
+/* kategori */
+.hcu.w-aksen .hcu-cat{--g1:var(--accent) !important;--g2:var(--accent-end,var(--accent)) !important;}
+.hcu-cats{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.hcu-cat{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:calc(var(--hcu-r) * .8);cursor:pointer;min-width:0;background:color-mix(in srgb,var(--g1) 16%,var(--surface));border:1px solid color-mix(in srgb,var(--g1) 40%,var(--border));}
+.hcu-cic{width:34px;height:34px;background:linear-gradient(145deg,var(--g1),var(--g2));}
+.hcu-ctx{min-width:0;flex:1;}
+.hcu-ctx b{display:-webkit-box;font-size:12.5px;line-height:1.2;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.hcu-ctx span{display:none;font-size:11px;color:var(--muted);font-weight:600;}
+.hcu-cat>i{display:none;font-style:normal;color:var(--muted);font-size:18px;}
+.hcu.k-garis .hcu-cat{background:transparent;}
+.hcu.k-kaca .hcu-cat{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);background:color-mix(in srgb,var(--g1) 14%,transparent);}
+/* kategori: ikon aplikasi */
+.hcu.c-ikon .hcu-cats{grid-template-columns:repeat(4,1fr);gap:12px 6px;}
+.hcu.c-ikon .hcu-cat{flex-direction:column;gap:5px;padding:0;background:none;border:0;}
+.hcu.c-ikon .hcu-cic{width:54px;height:54px;box-shadow:0 6px 16px -6px var(--g2);}
+.hcu.c-ikon .hcu-ctx b{font-size:10.5px;text-align:center;font-weight:700;}
+/* kategori: daftar */
+.hcu.c-daftar .hcu-cats{grid-template-columns:1fr;gap:6px;}
+.hcu.c-daftar .hcu-ctx span,.hcu.c-daftar .hcu-cat>i{display:block;}
+.hcu.c-daftar .hcu-ctx b{font-size:13.5px;}
+/* kategori: geser */
+.hcu.c-geser .hcu-cats{display:flex;overflow-x:auto;gap:10px;padding-bottom:6px;scrollbar-width:none;}
+.hcu.c-geser .hcu-cats::-webkit-scrollbar{display:none;}
+.hcu.c-geser .hcu-cat{flex:0 0 112px;height:136px;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:12px;background:linear-gradient(160deg,color-mix(in srgb,var(--g1) 34%,var(--surface)),color-mix(in srgb,var(--g2) 18%,var(--surface)));}
+.hcu.c-geser .hcu-cic{width:42px;height:42px;}
+.hcu.c-geser .hcu-ctx{flex:none;}
+.hcu.c-geser .hcu-ctx span{display:block;}
+/* landscape: 2 kolom, tiap kolom scroll sendiri (sama seperti gaya lain) */
+@media (orientation:landscape) and (max-height:620px){
+  .hcu{gap:calc(var(--hcu-g) * .8);}
+  .hcu-hi{font-size:17px;}
+  .hcu-search{height:38px;}
+  .hcu-card{padding:11px 13px;}
+  html body[data-page="home"] .hcu:not(.hcu-pv){display:grid;align-items:stretch;padding:0;height:calc(100dvh - var(--lt-top,62px) - 18px - env(safe-area-inset-bottom));}
+  html body[data-page="home"] .hcu.ls2:not(.hcu-pv){grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:12px 14px;}
+  html body[data-page="home"] .hcu.ls1:not(.hcu-pv){grid-template-columns:minmax(0,1fr);max-width:760px;width:100%;margin:0 auto;}
+  html body[data-page="home"] .hcu:not(.hcu-pv) .hcu-l,
+  html body[data-page="home"] .hcu:not(.hcu-pv) .hcu-r{display:flex;flex-direction:column;gap:calc(var(--hcu-g) * .8);height:100%;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:calc(64px + env(safe-area-inset-bottom));box-sizing:border-box;}
+  html body[data-page="home"] .hcu:not(.hcu-pv) .hcu-l::-webkit-scrollbar,
+  html body[data-page="home"] .hcu:not(.hcu-pv) .hcu-r::-webkit-scrollbar{display:none;}
+  html body[data-page="home"] .hcu.ls2:not(.hcu-pv) .hcu-cats{grid-template-columns:repeat(3,1fr);}
+  html body[data-page="home"] .hcu.ls2.c-ikon:not(.hcu-pv) .hcu-cats{grid-template-columns:repeat(5,1fr);}
+  html body[data-page="home"] .hcu.c-daftar:not(.hcu-pv) .hcu-cats{grid-template-columns:1fr 1fr;}
+  html body[data-page="home"] .hcu.c-geser:not(.hcu-pv) .hcu-cats{display:flex;}
+}
+/* pratinjau lanskap di editor */
+.hcu-fls .hcu{display:grid;height:100%;align-items:stretch;}
+.hcu-fls .hcu.ls2{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:12px 14px;}
+.hcu-fls .hcu.ls1{grid-template-columns:minmax(0,1fr);max-width:560px;margin:0 auto;width:100%;}
+.hcu-fls .hcu-l,.hcu-fls .hcu-r{display:flex;flex-direction:column;gap:calc(var(--hcu-g) * .8);overflow:hidden;min-height:0;}
+.hcu-fls .hcu.ls2 .hcu-cats{grid-template-columns:repeat(3,1fr);}
+.hcu-fls .hcu.ls2.c-ikon .hcu-cats{grid-template-columns:repeat(5,1fr);}
+.hcu-fls .hcu.c-geser .hcu-cats{display:flex;}
+/* editor */
+.hcue-pvh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 2px 8px;}
+.hcue-pv{position:relative;overflow:hidden;border-radius:18px;border:1px solid var(--border);background:var(--bg);margin-bottom:6px;}
+.hcue-pvi{position:absolute;left:0;top:0;transform-origin:0 0;padding:14px;box-sizing:border-box;overflow:hidden;pointer-events:none;}
+.hcue-blks{display:flex;flex-direction:column;gap:6px;}
+.hcue-blk{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:14px;background:var(--surface);border:1px solid var(--border);opacity:.6;}
+.hcue-blk.on{opacity:1;border-color:color-mix(in srgb,var(--accent) 45%,var(--border));}
+.hcue-tg{width:26px;height:26px;flex-shrink:0;border-radius:8px;border:2px solid var(--border);background:transparent;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
+.hcue-blk.on .hcue-tg{background:var(--accent);border-color:var(--accent);}
+.hcue-bt{flex:1;min-width:0;}
+.hcue-bt b{display:block;font-size:13.5px;}
+.hcue-bt span{display:block;font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.hcue-side,.hcue-mv{flex-shrink:0;height:30px;border-radius:9px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-weight:800;font-size:11.5px;cursor:pointer;padding:0 8px;}
+.hcue-mv{width:30px;padding:0;font-size:10px;}
+.hcue-mv:disabled{opacity:.3;cursor:default;}
+.hcue-og{margin-bottom:12px;}
+.hcue-og:last-child{margin-bottom:0;}
+.hcue-ol{font-size:12.5px;font-weight:800;margin-bottom:6px;display:flex;gap:6px;}
+.hcue-ol em{font-style:normal;color:var(--accent);}
+.hcue-ch{display:flex;flex-wrap:wrap;gap:6px;}
+.hcue-ch button{border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:12px;font-weight:700;padding:7px 11px;border-radius:999px;cursor:pointer;}
+.hcue-ch button.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+.hcue input[type=text],.hcue .input{font:inherit;font-size:14px;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;outline:none;}
+.hcue .input:focus{border-color:var(--accent);}
+.hcu-mine-act{display:flex;gap:6px;flex-shrink:0;}
+.hcu-mine-act button{height:32px;min-width:32px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-size:12px;font-weight:800;padding:0 9px;}
+.hcu-new{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px;border-radius:16px;border:2px dashed color-mix(in srgb,var(--accent) 55%,var(--border));color:var(--accent);font-weight:800;cursor:pointer;margin-bottom:12px;}
 </style>
 <style id="hmLeftNoExtraScroll">
 /* Landscape Beranda: kolom kiri semua gaya Beranda berhenti scroll tepat di bawah isi terakhir (tanpa ruang kosong ekstra) */
