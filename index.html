@@ -9220,6 +9220,121 @@ hg3Add('katGrid','Kategori','Kumpulan ikon',[2,2], (X,w,h,it)=>_h3go('', `<div c
 hg3Add('katDaftar','Kategori','Daftar kategori',[3,2], (X,w,h,it)=>_h3go('', `<div class="h3-list h3-scroll">${_h3cats(it).map(c=>`<div class="h3-li" ${_h3cg(c)}>${_h3ci(c)}<b>${c.nm}</b><small>${c.tools.length}</small></div>`).join('')}</div>`, 'h3-top'), {cat:99, bottom:true});
 hg3Add('katGeser','Kategori','Geser samping',[3,1], (X,w,h,it)=>_h3go('', `<div class="h3-slide">${_h3cats(it).map(c=>`<div class="h3-cc" ${_h3cg(c)}>${_h3ci(c)}<small>${c.nm}</small></div>`).join('')}</div>`), {cat:99, bottom:true});
 
+/* ===== v3.1: tiap ukuran punya tata letak & isi sendiri =====
+   s = 1×1 · w = memanjang (tinggi 1) · t = menjulang (lebar 1) · m = kotak sedang · l = besar */
+const _z = (w,h)=> w===1&&h===1?'s' : h===1?'w' : w===1?'t' : (w>=3&&h>=2&&w*h>=8)?'l':'m';
+const _Z = (z, html, go, cls)=> `<div class="h3w z z-${z} ${cls||''}"${go?` onclick="${go}"`:''}>${html}</div>`;
+const _n = (v,a)=>`<b class="zn"${a||''}>${v}</b>`, _h = v=>`<b class="zh">${v}</b>`, _c = v=>`<small class="zc">${v}</small>`;
+const _col = h=>`<div class="zcol">${h}</div>`;
+const _ib = h=>`<span class="zib">${h}</span>`;
+const _art = k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${HG3_ART[k]}</svg>`;
+const _rg = (pct,txt)=>`<div class="zring">${hgwRing(pct)}<b>${txt}</b></div>`;
+const _stats = a=>`<div class="zstats">${a.map(x=>`<div><b>${x[0]}</b><small>${x[1]}</small></div>`).join('')}</div>`;
+const _week = ()=>`<div class="hgw-wk zweek">${_hgwWeek().h}</div>`;
+const _bln = d=>d.toLocaleDateString('id-ID',{month:'long'});
+const _zones = ()=>_stats([['WIB',7],['WITA',8],['WIT',9]].map(z=>[_h3zone(z[1]),z[0]]));
+const _sz = s=>s.split(' ');
+function _def(k, sizes, r){ HG3[k].sizes = _sz(sizes); HG3[k].r = (X,w,h,it)=>r(_z(w,h),X,w,h,it||{}); }
+
+_def('jam','1x1 2x2', (z,X)=> z==='s' ? _Z(z, `<b class="zstack">${X.clk.slice(0,2)}<br><em>${X.clk.slice(3)}</em></b>`) : _Z(z, _n(X.clk,' data-hgw')+_c(X.wk)));
+_def('jamTgl','2x1 3x1 4x1 5x1 2x2 3x2 4x2 5x2', (z,X,w)=>{
+  const t = _n(X.clk,' data-hgw');
+  if(z==='w') return w<3 ? _Z(z, _col(t+_c(X.wk))) : _Z(z, t+_col(_h(X.wk)+_c(w<4?X.d.getDate()+' '+_bln(X.d).slice(0,3):X.tg)), '', 'zsplit');
+  if(z==='m') return _Z(z, _c(X.wk)+t+_c(X.d.getDate()+' '+_bln(X.d))+_h3bar(_h3dayPct(X.d)));
+  return _Z(z, t+_c(X.wk+', '+X.tg)+_zones()); });
+_def('jamAnalog','1x1 2x2 3x3 4x2 5x2', (z,X,w,h)=> w>=4 ? _Z(z, `<div class="zan">${hgwAnalog()}</div>`+_col(_n(X.clk,' data-hgw')+_h(X.wk)+_c(X.tg)), '', 'zsplit') : _Z(z, `<div class="zan">${hgwAnalog()}</div>`));
+_def('jamTumpuk','1x2 1x3 2x2', (z,X,w,h)=>_Z(z, `<b class="zstack">${X.clk.slice(0,2)}<br><em>${X.clk.slice(3)}</em></b>`+_c(X.wk)+(h>2?_c(X.d.getDate()+' '+_bln(X.d).slice(0,3)):'')));
+_def('tanggal','1x1 2x1 2x2', (z,X)=>{
+  if(z==='s') return _Z(z, _c(X.wk)+_n(X.d.getDate()));
+  if(z==='w') return _Z(z, _n(X.d.getDate())+_col(_h(X.wk)+_c(_bln(X.d).slice(0,3)+' '+X.d.getFullYear())));
+  return _Z(z, `<span class="ztear">${_bln(X.d)} ${X.d.getFullYear()}</span>`+_n(X.d.getDate())+_h(X.wk), '', 'zpage'); });
+const _calR = HG3.kalender.r;
+_def('kalender','4x1 5x1 3x3 4x3 4x4 5x3 5x4', (z,X,w,h,it)=>{
+  if(z!=='w') return _calR(X,w,h,it);
+  const d=X.d, dow=(d.getDay()+6)%7; let o='';
+  for(let i=0;i<7;i++){ const x=new Date(d); x.setDate(d.getDate()-dow+i); o+=`<div class="${i===dow?'on':''}"><small>${'SSRKJSM'[i]}</small><b>${x.getDate()}</b></div>`; }
+  return _Z(z, `<div class="zstrip">${o}</div>`); });
+_def('zona','3x1 4x1 5x1 1x3 3x2', (z)=>_Z(z, (z==='l'||z==='m'?_c('Waktu Indonesia'):'')+_zones()));
+const _pct = (k, sizes, ttl, val, sub)=> _def(k, sizes, (z,X)=>{ const n=val(X.d), r=_rg(n,n+'%');
+  if(z==='s') return _Z(z, r+_c(ttl(X)));
+  if(z==='w') return _Z(z, r+_col(_h(ttl(X))+_c(sub(X.d))));
+  return _Z(z, r+_h(ttl(X))+_c(sub(X.d))); });
+_pct('hariPct','1x1 2x1 3x1 2x2', ()=>'Hari ini', _h3dayPct, d=>'sisa '+(24-d.getHours())+' jam');
+_pct('tahunPct','1x1 2x1 3x1 2x2', X=>String(X.d.getFullYear()), _h3yearPct, d=>Math.ceil((new Date(d.getFullYear()+1,0,1)-d)/86400000)+' hari');
+/* angka statistik */
+const _stat = (k, art, val, short, long, go)=> _def(k, '1x1 2x1 2x2', (z,X)=>{ const v=val(X), ic=_ib(art==='fire'?'<i class=svi-flame></i>':_art(art));
+  if(z==='s') return _Z(z, ic+_n(v)+_c(short), go);
+  if(z==='w') return _Z(z, ic+_col(_n(v)+_c(short)), go);
+  return _Z(z, ic+_n(v)+_h(long), go); });
+_stat('tahunBaru','star', X=>Math.ceil((new Date(X.d.getFullYear()+1,0,1)-X.d)/86400000), 'hari lagi', 'Menuju tahun baru', '');
+_stat('toolDipakai','bolt', X=>X.p.toolsUsed||0, 'dipakai', 'Tool dipakai', '');
+_stat('gameMenang','cup', X=>X.p.gamesWon||0, 'menang', 'Game dimenangkan', "nav('cat-game')");
+_stat('totalTool','grid', ()=>allTools().length, 'tool', 'Total tool tersedia', "nav('search')");
+/* sapaan & profil */
+const _greet = (z,X,w,h)=>{ const nm = X.nm||'Sobat', ic=_ib(_art(hg3Style('sapaan').art===HG3_ART.moon?'moon':'sun'));
+  if(z==='w') return _Z(z, (w>2?ic:'')+_col(_h(getGreeting()+(w>3?', '+nm:''))+_c(w>3?X.wk+', '+X.tg:nm)), "nav('profil')");
+  if(z==='m') return _Z(z, ic+_c(getGreeting())+_h(nm)+_c(X.wk), "nav('profil')");
+  return _Z(z, `<div class="zrow">${ic}${_col(_c(getGreeting())+_h(nm))}</div>`+_n(X.clk,' data-hgw')+_c(X.wk+', '+X.tg), "nav('profil')"); };
+_def('sapaan','2x1 3x1 4x1 5x1 2x2', _greet);
+_def('sapaanJam','3x2 4x2 5x2', (z,X,w,h)=>_greet('l',X,w,h));
+_def('avatar','1x1 2x2 3x3', z=>_Z(z, _h3av(), "nav('profil')"));
+const _chips = X=>`<span class="h3-chips"><span class="h3-chip">Lv ${X.lv.level}</span><span class="h3-chip"><i class=svi-flame></i> ${X.p.streak||0}</span></span>`;
+_def('profil','2x2 2x3 3x2 4x2 5x2 3x3', (z,X,w,h)=>{
+  if(z==='m') return _Z(z, _h3av()+_h(X.nm||'Profil')+_chips(X)+_h3bar(X.pct), "nav('profil')");
+  return _Z(z, `<div class="zrow">${_h3av()}${_col(_h(X.nm||'Profil')+_c('Level '+X.lv.level+' · '+X.lv.cur+'/'+X.lv.need+' XP')+_h3bar(X.pct))}</div>`+_stats([[X.p.streak||0,'streak'],[X.p.toolsUsed||0,'dipakai'],[X.p.gamesWon||0,'menang']]), "nav('profil')"); });
+_def('profilBaris','3x1 4x1 5x1', (z,X,w,h)=>h>1 ? HG3.profil.r(X,w,h) : _Z(z, _h3av()+_col(_h(X.nm||'Profil')+_c('Level '+X.lv.level+' · '+(X.p.streak||0)+' hari')+(w>3?_h3bar(X.pct):'')), "nav('profil')"));
+/* progres */
+_def('level','1x1 2x1 2x2', (z,X)=>{ const r=_rg(X.pct,X.lv.level), go="nav('profil')";
+  if(z==='s') return _Z(z, r, go);
+  if(z==='w') return _Z(z, r+_col(_h('Level '+X.lv.level)+_c(Math.round(X.pct)+'%')), go);
+  return _Z(z, r+_h('Level '+X.lv.level)+_c((X.lv.need-X.lv.cur)+' XP lagi'), go); });
+_def('xpBar','3x1 4x1 5x1 3x2', (z,X)=>_Z(z, `<div class="zline">${_h('Level '+X.lv.level)}${_c(X.lv.cur+'/'+X.lv.need+' XP')}</div>`+_h3bar(X.pct)+(z!=='w'?_c((X.lv.need-X.lv.cur)+' XP lagi menuju level '+(X.lv.level+1)):''), "nav('profil')"));
+_def('streak','1x1 2x1 2x2 4x2 5x2', (z,X)=>{ const v=X.p.streak||0, ic=_ib('<i class=svi-flame></i>'), go="nav('profil')";
+  if(z==='s') return _Z(z, ic+_n(v)+_c('hari'), go);
+  if(z==='w') return _Z(z, ic+_col(_n(v)+_c('hari')), go);
+  if(z==='m') return _Z(z, ic+_n(v)+_c('hari beruntun'), go);
+  return _Z(z, `<div class="zrow">${ic}${_n(v)}${_c('hari beruntun')}</div>`+_week(), go); });
+_def('streakMinggu','3x1 4x1 5x1 4x2 5x2', z=>_Z(z, (z==='l'?_h(_hgwWeek().n+' dari 7 hari aktif'):'')+_week(), "nav('profil')"));
+_def('misi','1x1 2x1 2x2', (z,X)=>{ const v=X.doneN+'/'+QUESTS.length, r=_rg(X.doneN/QUESTS.length*100, v);
+  if(z==='s') return _Z(z, r+_c('misi'));
+  if(z==='w') return _Z(z, r+_col(_h('Misi')+_c(X.doneN===QUESTS.length?'beres':'berjalan')));
+  return _Z(z, r+_h('Misi harian')+_c(X.doneN===QUESTS.length?'Semua selesai':(QUESTS.length-X.doneN)+' belum selesai')); });
+_def('misiList','3x2 4x2 5x2', (z,X,w,h)=>_Z(z, `<div class="zline">${_h('Misi harian')}${_c(X.doneN+'/'+QUESTS.length)}</div><div class="h3-list h3-scroll">${_hgwQ(X, h>2?QUESTS.length:3)}</div>`, '', 'ztop'));
+/* pintasan */
+const _sc = (k, ic, nm, sub, go)=> _def(k,'1x1 2x1 2x2', z=>{ const i=`<span class="zico">${_h3ico(ic)}</span>`;
+  if(z==='s') return _Z(z, i+_c(nm), go);
+  if(z==='w') return _Z(z, i+_col(_h(nm)+_c('Buka')), go);
+  return _Z(z, i+_h(nm)+_c(sub), go); });
+_sc('scCari','cari','Cari','Temukan tool & game',"nav('search')");
+_sc('scProfil','profil','Profil','Level & pencapaian',"nav('profil')");
+_sc('scSkor','skor','Skor','Papan peringkat',"nav('leaderboard')");
+_sc('scGame','game','Game','Main sekarang',"nav('cat-game')");
+_sc('scAcak','acak','Acak','Coba tool acak','homeRandomTool()');
+const _scs = [['profil','Profil',"nav('profil')"],['skor','Skor',"nav('leaderboard')"],['game','Game',"nav('cat-game')"],['acak','Acak','homeRandomTool()']];
+_def('pintasan','4x1 5x1 2x2', z=>_Z(z, `<div class="zquad">${_scs.map(x=>`<div onclick="${x[2]}"><span class="zico">${_h3ico(x[0])}</span>${_c(x[1])}</div>`).join('')}</div>`));
+_def('cari','3x1 4x1 5x1 3x2 5x2', (z,X)=>{ const box=`<div class="zsearch"><span class="zsi">${_h3cari()}</span><span>Cari tool atau game…</span></div>`;
+  if(z==='w') return _Z(z, box, "nav('search')");
+  return _Z(z, box+`<div class="zquad">${CATS.slice(0,4).map(c=>`<div ${_h3cg(c)}>${_h3ci(c)}${_c(c.nm)}</div>`).join('')}</div>`, "nav('search')"); });
+const _one = (k, lbl, get)=> _def(k,'1x1 2x1 3x1 2x2 4x2', (z,X)=>{ const t=get(X), go=t?`nav('tool-${t.id}')`:"nav('search')", i=`<span class="zico">${t?icoImg(t.id,t.em):_h3cari()}</span>`, nm=t?_h3e(t.nm):'Cari tool', ds=t&&t.desc?_h3e(t.desc):'';
+  if(z==='s') return _Z(z, i+_c(nm), go);
+  if(z==='w') return _Z(z, i+_col(_c(lbl)+_h(nm)), go);
+  if(z==='m') return _Z(z, _c(lbl)+i+_h(nm), go);
+  return _Z(z, i+_col(_c(lbl)+_h(nm)+`<p class="zdesc">${ds}</p>`), go, 'zsplit'); });
+_one('hariIni','Tool hari ini', X=>X.tod);
+_one('lanjut','Lanjutkan', X=>X.last);
+const _list = (k, ttl, get, empty)=> _def(k,'4x1 5x1 3x2 4x2 5x2 4x3 5x3', (z,X,w,h)=>{ const a=get(X).slice(0, z==='w'?w:w*(h-1));
+  const g = a.length ? `<div class="h3-grid" style="--c:${w}">${a.map(hgwT).join('')}</div>` : _c(empty);
+  return _Z(z, (z==='w'&&a.length?'':_h(ttl))+g, '', z==='w'?'':'ztop'); });
+_list('favorit','Favorit', X=>X.fav, 'Belum ada favorit');
+_list('terbaru','Baru digunakan', X=>X.rec, 'Belum ada');
+/* tulisan */
+const _q = X=>HG3_QUOTES[(X.d.getMonth()*31+X.d.getDate())%HG3_QUOTES.length];
+_def('quote','3x1 4x1 5x1 2x2 3x2 4x2 5x2', (z,X)=>_Z(z, (z==='w'?'':`<span class="zmark">“</span>`)+`<p>${_q(X)}</p>`+(z==='l'?_c('Kata semangat hari ini'):'')));
+_def('catatan','2x1 3x1 4x1 5x1 2x2 3x2 4x2 5x2', (z,X,w,h,it)=>_Z(z, (z==='w'?'':_c('Catatan'))+`<p>${_h3e(it.txt||'Tulis catatanmu').replace(/\n/g,'<br>')}</p>`));
+/* kategori */
+HG3.katIkon.sizes = _sz('1x1 2x2'); HG3.katKartu.sizes = _sz('2x1 3x1 2x2');
+HG3.katGrid.sizes = _sz('2x2 3x2 4x2 5x2 4x3 5x3 5x4'); HG3.katDaftar.sizes = _sz('3x2 4x2 5x2 2x3 3x3 5x3 5x4'); HG3.katGeser.sizes = _sz('3x1 4x1 5x1');
+
 const _h3free = (list,x,y,w,h,maxR,skip)=> x>=0 && y>=0 && x+w<=HG3_COLS && y+h<=maxR && !list.some(o=>o!==skip && x<o.x+o.w && o.x<x+w && y<o.y+o.h && o.y<y+h);
 function _h3spot(list,w,h,maxR){ for(let y=0;y<Math.min(maxR,200);y++) for(let x=0;x<=HG3_COLS-w;x++) if(_h3free(list,x,y,w,h,maxR)) return {x,y}; return null; }
 function hg3Fix(c){
@@ -9288,16 +9403,16 @@ function hg3Editor(fs, cfg){
     const parse = k=>k.split('x').map(Number);
     function sizes(){
       ttl.textContent = 'Pilih ukuran';
-      bd.innerHTML = `<div class="h3-sizes">${HG3_SIZES.map(k=>{ const [w,h]=parse(k), ok=h<=max && _h3spot(cfg[s],w,h,max); return `<button data-z="${k}"${ok?'':' disabled'}><span style="width:${w*8}px;height:${h*8}px"></span><b>${w}×${h}</b>${ok?'':'<small>penuh</small>'}</button>`; }).join('')}</div>`;
+      bd.innerHTML = `<div class="h3-sizes">${HG3_SIZES.map(k=>{ const [w,h]=parse(k), ok=h<=max && _h3spot(cfg[s],w,h,max); if(!Object.values(HG3).some(W=>W.sizes.includes(k) && (s==='b'||!W.bottom))) return ''; return `<button data-z="${k}"${ok?'':' disabled'}><span style="width:${w*8}px;height:${h*8}px"></span><b>${w}×${h}</b>${ok?'':'<small>penuh</small>'}</button>`; }).join('')}</div>`;
       bd.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>widgets(...parse(b.dataset.z)));
     }
     function widgets(w,h){
       ttl.textContent = `Pilih widget ${w}×${h}`;
-      const X = hgwCtx(), keys = Object.keys(HG3).filter(k=>{ const W=HG3[k]; return w>=W.min[0] && h>=W.min[1] && (s==='b' || !W.bottom); });
+      const X = hgwCtx(), keys = Object.keys(HG3).filter(k=>{ const W=HG3[k]; return W.sizes.includes(w+'x'+h) && (s==='b' || !W.bottom); });
       if(s==='b') keys.sort((p,q)=>(HG3[q].cat?1:0)-(HG3[p].cat?1:0));
       const groups = {}; keys.forEach(k=>(groups[HG3[k].grp]=groups[HG3[k].grp]||[]).push(k));
       const cell = Math.min(58, Math.floor((Math.min(innerWidth,640)-80)/5));
-      bd.innerHTML = (old?`<button class="hgwe-btn h3-del">Hapus widget ini</button>`:`<button class="hgwe-btn h3-backz">← Ganti ukuran</button>`) + Object.keys(groups).map(g=>`<div class="hgwe-h h3-gh">${g}</div><div class="h3-pk">${groups[g].map(k=>`<div class="h3-pko" data-k="${k}"><div class="h3-pv${k==='katIkon'||k==='katKartu'?'':' h3-tone'}" style="width:${w*cell}px;height:${h*cell}px;--t1:${hg3Style(k).c[0]};--t2:${hg3Style(k).c[1]}">${HG3[k].r(X,w,h,old||{})}</div><b>${HG3[k].nm}</b></div>`).join('')}</div>`).join('');
+      bd.innerHTML = (old?`<button class="hgwe-btn h3-del">Hapus widget ini</button>`:`<button class="hgwe-btn h3-backz">← Ganti ukuran</button>`) + Object.keys(groups).map(g=>`<div class="hgwe-h h3-gh">${g}</div><div class="h3-pk">${groups[g].map(k=>`<div class="h3-pko" data-k="${k}"><div class="h3-pv h3-k-${k}${k==='katIkon'||k==='katKartu'?'':' h3-tone'}" style="width:${w*cell}px;height:${h*cell}px;--t1:${hg3Style(k).c[0]};--t2:${hg3Style(k).c[1]}">${HG3[k].r(X,w,h,old||{})}</div><b>${HG3[k].nm}</b></div>`).join('')}</div>`).join('');
       bd.scrollTop = 0;
       const d = bd.querySelector('.h3-del'); if(d) d.onclick = ()=>{ cfg[s].splice(cfg[s].indexOf(old),1); sh.close(); draw(); };
       const z = bd.querySelector('.h3-backz'); if(z) z.onclick = sizes;
@@ -29565,12 +29680,6 @@ body.hcue-open #bottomnav,body.hcue-open .bnx-root,body.hcue-open [class*="bnx-"
 .h3-top:has(.h3-grid){justify-content:space-between;}
 .h3-top>.h3-grid{margin-block:auto;}
 .h3-grid .hgw-t .hgw-ti{width:min(13cqw,46px)!important;height:min(13cqw,46px)!important;}
-/* kotak lebar & pendek: angka dan ikon sejajar supaya tidak terpotong */
-@container (min-aspect-ratio: 17/10){
-  .h3-k-streak .h3w,.h3-k-gameMenang .h3w,.h3-k-tahunBaru .h3w,.h3-k-misi .h3w,.h3-k-toolDipakai .h3w,.h3-k-totalTool .h3w{flex-direction:row;gap:7cqh;padding:6cqh;}
-  .h3w .h3-big{font-size:min(22cqw,44cqh);}
-  .h3-em{font-size:36cqh;}
-}
 .h3w>.h3-t,.h3w>small,.h3w>.h3-chips{flex-shrink:0;}
 .h3-k-profil .h3w{gap:2cqmin;padding:5cqmin;}.h3-k-profil .h3-av{width:40cqmin;height:40cqmin;}.h3-k-profil .h3-chip{padding:0 7px;}
 @container (min-aspect-ratio: 3/1){
@@ -29578,6 +29687,54 @@ body.hcue-open #bottomnav,body.hcue-open .bnx-root,body.hcue-open [class*="bnx-"
   .h3-k-sapaan .h3-t{font-size:clamp(11px,28cqh,21px);}
   .h3-k-sapaan .h3-art{right:12px;bottom:8cqh;width:80cqh;height:80cqh;opacity:.75;}
 }
+/* v3.1: tipografi tetap per ukuran */
+.h3w.z{gap:3px;padding:6px;line-height:1.2;}
+.h3w.z .zn{font-family:var(--font-display);font-weight:800;line-height:1;font-size:22px;white-space:nowrap;}
+.h3w.z .zh{font-family:var(--font-display);font-weight:800;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0;line-height:1.25;}
+.h3w.z .zc{font-size:10px;line-height:1.3;flex-shrink:0;}
+.h3w.z p{font-size:12px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;}
+.zcol{display:flex;flex-direction:column;gap:2px;min-width:0;align-items:flex-start;text-align:left;max-width:100%;}
+.zrow{display:flex;align-items:center;gap:10px;max-width:100%;min-width:0;}
+.zline{display:flex;justify-content:space-between;align-items:baseline;gap:8px;width:100%;}
+.h3w.z.z-w{flex-direction:row;gap:9px;padding:5px 10px;justify-content:center;}
+.h3w.z.z-w:has(>.h3-bar),.h3w.z.z-w:has(>.zweek){flex-direction:column;gap:6px;}
+.h3w.z.zsplit{flex-direction:row;gap:14px;padding:8px 12px;}
+.h3w.z.ztop{justify-content:flex-start;gap:6px;padding:9px;}
+.h3w.z .h3-bar{width:90%;height:6px;}.zcol .h3-bar{width:130px;max-width:100%;}
+.h3w.z.z-w:has(>.zline){align-items:stretch;padding:5px 14px;}.h3w.z.z-w:has(>.zline) .h3-bar{width:100%;}
+.h3w.z-w>.zn{font-size:30px;}.h3w.z-w .zh{font-size:14px;}
+.z-m{gap:5px!important;}.h3w.z-m>.zn{font-size:38px;}.h3w.z-m>.zh{font-size:14px;}.h3w.z-m>.zc{font-size:11px;}
+.z-l{gap:6px!important;padding:10px 12px!important;}.h3w.z-l>.zn,.h3w.z-l>.zcol>.zn{font-size:46px;}.h3w.z-l .zh{font-size:16px;}.h3w.z-l .zc{font-size:11.5px;}
+.zib{width:20px;height:20px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;background:color-mix(in srgb,var(--t1) 40%,transparent);color:var(--text);}
+.zib svg{width:70%;height:70%;}
+.z-w>.zib,.z-l .zib{width:38px;height:38px;border-radius:12px;font-size:23px;}.z-m>.zib{width:44px;height:44px;border-radius:14px;font-size:27px;}
+.z-s>.zib+.zn{font-size:17px;}.z-s{gap:1px!important;padding:4px!important;}.h3w.z-s>.zc{font-size:9px;}
+.zico{width:30px;height:30px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}.zico>*{width:100%;height:100%;}.zico .icon-img{width:100%;height:100%;}
+.z-w>.zico{width:40px;height:40px;}.z-m>.zico{width:56px;height:56px;}.z-l>.zico{width:70px;height:70px;}
+.zring{position:relative;width:44px;height:44px;flex-shrink:0;}.zring svg{width:100%;height:100%;}.zring>b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;}
+.z-m>.zring{width:70px;height:70px;}.z-m>.zring>b{font-size:17px;}.z-w>.zring{width:46px;height:46px;}
+.zstack{font-family:var(--font-display);font-size:21px;line-height:1.02;font-weight:800;}.zstack em{font-style:normal;color:var(--t2,var(--accent));}.z-t>.zstack,.z-m>.zstack{font-size:40px;}
+.zan{height:100%;aspect-ratio:1;max-width:100%;flex-shrink:0;}.zsplit>.zan{height:min(100%,42cqw);}.zan .hgw-an{width:100%;height:100%;}
+.zstats{display:flex;justify-content:space-around;width:100%;gap:4px;}.zstats>div{display:flex;flex-direction:column;align-items:center;}.zstats b{font-family:var(--font-display);font-size:15px;}.zstats small{font-size:9.5px;}
+.z-l>.zstats{padding-top:5px;border-top:1px solid color-mix(in srgb,var(--text) 14%,transparent);}
+.zweek{width:100%;max-width:340px;}.zweek .hgw-wd{font-size:9px;gap:2px;}.zweek .hgw-wd i{width:20px;height:20px;}
+.zstrip{display:flex;width:100%;justify-content:space-between;}.zstrip>div{flex:1;display:flex;flex-direction:column;align-items:center;padding:4px 0;border-radius:10px;}.zstrip b{font-size:14px;}.zstrip .on{background:var(--t1);color:#fff;}.zstrip .on small{color:#fff!important;}
+.zpage{padding-top:30px!important;}.ztear{position:absolute;top:0;left:0;right:0;padding:6px;font-size:11px;font-weight:800;background:var(--t1);color:#fff;}
+.zpage>.zn{font-size:46px!important;}
+.zquad{display:flex;width:100%;justify-content:space-around;gap:4px;}.zquad>div{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;flex:1;}.z-m>.zquad{display:grid;grid-template-columns:1fr 1fr;gap:10px;}.zquad .h3-ci{width:32px;height:32px;}
+.zsearch{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;padding:8px 12px;border-radius:99px;background:color-mix(in srgb,var(--text) 10%,transparent);font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-align:left;}.zsearch>:first-child{width:18px;height:18px;flex-shrink:0;}.zsearch span:last-child{overflow:hidden;text-overflow:ellipsis;}
+.zdesc{color:var(--muted);-webkit-line-clamp:2!important;font-size:11px!important;text-align:left;}
+.zmark{font-size:30px;line-height:.6;height:16px;color:var(--t2);font-family:Georgia,serif;}
+.z-w>p{-webkit-line-clamp:2!important;}.h3w.z-l>p{font-size:17px!important;}.h3w.z-m>p{font-size:13px!important;-webkit-line-clamp:4!important;}
+.h3-k-avatar .h3-av{width:88cqmin;height:88cqmin;}
+.h3-k-profilBaris .z-l .h3-av,.h3-k-profilBaris .z-m .h3-av{width:56px;height:56px;}.h3-k-profil .z-m .h3-av{width:52px;height:52px;}.h3-k-profil .z-l .h3-av{width:56px;height:56px;}.h3-k-profilBaris .z .h3-av{width:46px;height:46px;}
+.h3-k-sapaan .z.z-w{justify-content:flex-start;padding-left:14px;}
+.z .h3-grid .hgw-t .hgw-ti{width:34px!important;height:34px!important;}
+.h3w.z-m>.zh,.h3w.z-l>.zh{white-space:normal;text-align:center;line-height:1.2;}
+.zico{font-size:24px;}.z-w>.zico{font-size:32px;}.z-m>.zico{font-size:46px;}.z-l>.zico{font-size:58px;}.zquad .zico{font-size:26px;}.zico .icon-fallback{align-items:center;justify-content:center;}
+.zsearch>.zsi{width:18px;height:18px;flex:0 0 18px;display:flex;align-items:center;justify-content:center;font-size:16px;}.zsi>*{width:100%;height:100%;}
+.h3-k-cari .z>.zquad{display:flex;}
+.h3w.z-t>.zstats{flex-direction:column;gap:12px;}
 .h3-pick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
 .h3-pick button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);border-radius:14px;font:inherit;cursor:pointer;min-width:0;}
 .h3-pick button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--surface));}.h3-pick .h3-ci{width:40px;height:40px;}.h3-pick small{font-size:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
