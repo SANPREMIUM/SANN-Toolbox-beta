@@ -8973,7 +8973,12 @@ function hcuRender(c, preview){
 function renderHomeCustom(id){ const c = hcuGet(id); return c ? hcuRender(c) : null; }
 
 /* Editor gaya buatan sendiri (dipakai di tool Customization > Gaya Beranda) */
-function hcuEditor(el, id, back){
+function hcuEditor(el0, id, back0){
+  { const old = document.getElementById('hcueFs'); if(old) old.remove(); }
+  const fs = document.createElement('div'); fs.id = 'hcueFs'; fs.className = 'hcue-fs';
+  document.body.appendChild(fs); document.body.classList.add('hcue-open');
+  const el = fs;
+  const back = ()=>{ fs.remove(); document.body.classList.remove('hcue-open'); try{ back0 && back0(); }catch(e){} };
   let c = id ? hcuGet(id) : null; const isNew = !c;
   if(!c) c = hcuDefault('Gaya Saya ' + (hcuList().length+1));
   let pvMode = 'pt';
@@ -8993,10 +8998,10 @@ function hcuEditor(el, id, back){
         ${c.ls!=='satu'?`<button class="hcue-side" data-side="${i}" title="Kolom saat landscape">${b.side==='r'?'Kanan':'Kiri'}</button>`:''}
         <button class="hcue-mv" data-up="${i}" ${i===0?'disabled':''}>▲</button><button class="hcue-mv" data-dn="${i}" ${i===c.blocks.length-1?'disabled':''}>▼</button></div>`; }).join('');
     const opts = HCU_OPTS.map(o=>`<div class="hcue-og"><div class="hcue-ol">${o.nm}</div><div class="hcue-ch">${o.v.map(v=>`<button class="${c[o.k]===v[0]?'on':''}" data-ok="${o.k}" data-ov="${v[0]}">${v[1]}</button>`).join('')}</div></div>`).join('');
-    el.innerHTML = `<div class="hcue">
-      <div class="back-link" id="hcueBack" style="cursor:pointer;margin-bottom:8px;">← Gaya Beranda</div>
-      <div class="card"><div style="font-family:var(--font-display);font-size:18px;font-weight:700;">${isNew?'Buat Gaya Beranda':'Edit Gaya Beranda'}</div>
-        <p style="margin:6px 0 10px;font-size:13.5px;color:var(--muted);">Nyalakan bagian yang mau tampil, atur urutannya dengan ▲▼, lalu pilih gayanya. Pratinjau langsung berubah.</p>
+    const st = el.querySelector('.hcue-body') ? el.querySelector('.hcue-body').scrollTop : 0;
+    el.innerHTML = `<div class="hcue-top"><button id="hcueBack" aria-label="Kembali">←</button><b>${isNew?'Buat Gaya Beranda':'Edit Gaya Beranda'}</b><button id="hcueSaveTop" class="sv">Simpan</button></div>
+      <div class="hcue-body"><div class="hcue">
+      <div class="card"><p style="margin:0 0 10px;font-size:13.5px;color:var(--muted);">Nyalakan bagian yang mau tampil, atur urutannya dengan ▲▼, lalu pilih gayanya. Pratinjau langsung berubah.</p>
         <input class="input" id="hcueNm" maxlength="30" value="${esc(c.nm)}" placeholder="Nama gaya" style="width:100%;box-sizing:border-box;"></div>
       <div class="hcue-pvh"><div class="section-label" style="margin:0;">Pratinjau</div><div class="hcue-ch"><button class="${pvMode==='pt'?'on':''}" data-pv="pt">Potret</button><button class="${pvMode==='ls'?'on':''}" data-pv="ls">Lanskap</button></div></div>
       <div class="hcue-pv"></div>
@@ -9010,7 +9015,8 @@ function hcuEditor(el, id, back){
       </div>
       <button class="btn" id="hcueSave" style="width:100%;margin-top:4px;">Simpan & Pakai</button>
       <button class="btn secondary" id="hcueCancel" style="width:100%;margin-top:8px;">Batal</button>
-    </div>`;
+    </div></div>`;
+    el.querySelector('.hcue-body').scrollTop = st;
     pv();
     const $ = s=>el.querySelector(s);
     $('#hcueNm').oninput = e=>{ c.nm = e.target.value; };
@@ -9023,16 +9029,15 @@ function hcuEditor(el, id, back){
     el.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.up; if(i>0){ const t=c.blocks[i]; c.blocks[i]=c.blocks[i-1]; c.blocks[i-1]=t; draw(); } });
     el.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.dn; if(i<c.blocks.length-1){ const t=c.blocks[i]; c.blocks[i]=c.blocks[i+1]; c.blocks[i+1]=t; draw(); } });
     el.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{ c[b.dataset.ok] = b.dataset.ov; draw(); });
-    const keepY = fn=>{ const y = window.scrollY; fn(); window.scrollTo(0,y); };
-    el.querySelectorAll('[data-pv],[data-on],[data-side],[data-up],[data-dn],[data-ok]').forEach(b=>{ const f=b.onclick; b.onclick=()=>keepY(f); });
     $('#hcueBack').onclick = $('#hcueCancel').onclick = ()=>back();
+    $('#hcueSaveTop').onclick = ()=>$('#hcueSave').click();
     $('#hcueSave').onclick = ()=>{
       c.nm = (c.nm||'').trim() || 'Gaya Saya';
       const list = hcuList(), i = list.findIndex(x=>x.id===c.id);
       if(i>=0) list[i] = c; else list.push(c);
       hcuSave(list);
+      fs.remove(); document.body.classList.remove('hcue-open');
       homeSetLayout('cu:'+c.id);
-      back();
     };
   }
   draw();
@@ -18597,25 +18602,25 @@ TOOL_RENDERERS['set-beranda'] = function(el){
   const draw = ()=>{
   const cur = DB.get('homeLayout','klasik');
   const mine = hcuList();
-  const mineHtml = `<div class="section-label">Gaya Buatanmu</div>
-    <div class="hcu-new" id="hcuNew"><span style="font-size:20px;line-height:1;">＋</span> Buat Gaya Beranda Sendiri</div>` +
+  const mineHtml = `<div class="section-label" style="margin-top:18px;">Gaya Buatanmu</div>` +
     (mine.length ? mine.map(x=>{ const on = cur==='cu:'+x.id, n = (x.blocks||[]).filter(b=>b.on).length;
       return `<div class="li-row clickable" data-cu="${x.id}" style="${on?'outline:2px solid var(--accent);':''}">
       <div style="width:44px;height:44px;border-radius:14px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px;background:linear-gradient(135deg,var(--accent),var(--accent-end,var(--accent)));">✏️</div>
       <div class="li-tx"><b style="font-family:var(--font-display);font-size:15px;">${escapeHtml(x.nm||'Gaya Saya')}</b>${on?' <i class=svi-check style="color:var(--accent)"></i>':''}<br><span style="font-size:12.5px;color:var(--muted);">${n} bagian · kartu ${escapeHtml(x.kartu||'solid')} · kategori ${escapeHtml(x.katGaya||'grid')}</span></div>
       <div class="hcu-mine-act"><button data-ed="${x.id}" title="Edit">Edit</button><button data-dup="${x.id}" title="Duplikat">⧉</button><button data-del="${x.id}" title="Hapus"><i class=svi-trash></i></button></div></div>`; }).join('')
-    : `<p class="small-note" style="margin-top:0;">Belum ada. Susun sendiri bagian Beranda: sapaan, level, pintasan, favorit, misi, kategori, catatan, plus gaya kartu dan susunan landscape.</p>`);
+    : `<p class="small-note" style="margin-top:0;">Belum ada. Susun sendiri bagian Beranda: sapaan, level, pintasan, favorit, misi, kategori, catatan, plus gaya kartu dan susunan landscape.</p>`) +
+    `<div class="hcu-new" id="hcuNew" style="margin-top:6px;"><span style="font-size:20px;line-height:1;">＋</span> Buat Gaya Beranda Sendiri</div>`;
   el.innerHTML = `<div class="card"><div style="font-family:var(--font-display);font-size:18px;font-weight:700;">Gaya Beranda</div>
-    <p style="margin:6px 0 0;font-size:14px;">Pilih susunan halaman Beranda, atau buat gaya sendiri. Langsung berubah, dan tampil rapi di portrait maupun landscape.</p></div>` + mineHtml +
+    <p style="margin:6px 0 0;font-size:14px;">Pilih susunan halaman Beranda, atau buat gaya sendiri. Langsung berubah, dan tampil rapi di portrait maupun landscape.</p></div>` +
     `<div class="section-label">Gaya Bawaan</div>` +
     HOME_LAYOUTS.map(x=>`<div class="li-row clickable" data-k="${x.k}" style="${cur===x.k?'outline:2px solid var(--accent);':''}">
       <svg viewBox="0 0 48 28" width="56" height="33" fill="currentColor" style="flex-shrink:0;color:var(--accent);opacity:.85">${x.pv}</svg>
       <div class="li-tx"><b style="font-family:var(--font-display);font-size:15px;">${x.nm}</b>${x.k==='klasik'?' <span style="font-size:11px;color:var(--muted);">(awal)</span>':''}<br><span style="font-size:12.5px;color:var(--muted);">${x.ds}</span></div>
-      <span style="color:var(--accent);font-weight:800;">${cur===x.k?'<i class=svi-check></i>':''}</span></div>`).join('');
+      <span style="color:var(--accent);font-weight:800;">${cur===x.k?'<i class=svi-check></i>':''}</span></div>`).join('') + mineHtml;
   [].forEach.call(el.querySelectorAll('[data-k]'), r=>{ r.onclick = ()=>{ homeSetLayout(r.dataset.k); }; });
   [].forEach.call(el.querySelectorAll('[data-cu]'), r=>{ r.onclick = ()=>{ homeSetLayout('cu:'+r.dataset.cu); }; });
-  el.querySelector('#hcuNew').onclick = ()=>{ hcuEditor(el, null, draw); try{ window.scrollTo(0,0); }catch(e){} };
-  [].forEach.call(el.querySelectorAll('[data-ed]'), b=>{ b.onclick = e=>{ e.stopPropagation(); hcuEditor(el, b.dataset.ed, draw); try{ window.scrollTo(0,0); }catch(e){} }; });
+  el.querySelector('#hcuNew').onclick = ()=>{ hcuEditor(el, null, draw); };
+  [].forEach.call(el.querySelectorAll('[data-ed]'), b=>{ b.onclick = e=>{ e.stopPropagation(); hcuEditor(el, b.dataset.ed, draw); }; });
   [].forEach.call(el.querySelectorAll('[data-dup]'), b=>{ b.onclick = e=>{ e.stopPropagation();
     const src = hcuGet(b.dataset.dup); if(!src) return; const list = hcuList();
     const cp = JSON.parse(JSON.stringify(src)); cp.id = hcuDefault().id; cp.nm = (src.nm||'Gaya Saya').slice(0,24)+' (salinan)';
@@ -28950,6 +28955,15 @@ html body .chs-root:not(.fs) .chs-btns .btn{flex:1 1 0;}
 .hcu-fls .hcu.ls2.c-ikon .hcu-cats{grid-template-columns:repeat(5,1fr);}
 .hcu-fls .hcu.c-geser .hcu-cats{display:flex;}
 /* editor */
+.hcue-fs{position:fixed;inset:0;z-index:99990;background:var(--bg);display:flex;flex-direction:column;height:100vh;height:100dvh;}
+.hcue-top{flex-shrink:0;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:var(--surface);border-bottom:1px solid var(--border);}
+.hcue-top b{flex:1;min-width:0;font-family:var(--font-display);font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.hcue-top button{height:38px;min-width:38px;border-radius:12px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:18px;font-weight:800;cursor:pointer;}
+.hcue-top button.sv{font-size:13.5px;padding:0 14px;background:var(--accent);border-color:var(--accent);color:#fff;}
+.hcue-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px 14px calc(24px + env(safe-area-inset-bottom));box-sizing:border-box;}
+.hcue-body .hcue{max-width:760px;margin:0 auto;}
+body.hcue-open{overflow:hidden;}
+body.hcue-open #bottomnav,body.hcue-open .bnx-root,body.hcue-open [class*="bnx-"]:not(.hcue-fs *){visibility:hidden;}
 .hcue-pvh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 2px 8px;}
 .hcue-pv{position:relative;overflow:hidden;border-radius:18px;border:1px solid var(--border);background:var(--bg);margin-bottom:6px;}
 .hcue-pvi{position:absolute;left:0;top:0;transform-origin:0 0;padding:14px;box-sizing:border-box;overflow:hidden;pointer-events:none;}
