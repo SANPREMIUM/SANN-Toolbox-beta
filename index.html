@@ -9175,24 +9175,24 @@ hg3Add('jamTumpuk','Jam & Tanggal','Jam tumpuk',[1,2], X=>_h3go('', `<b class="h
 hg3Add('tanggal','Jam & Tanggal','Tanggal',[1,1], X=>_h3go('', `<small class="h3-ac">${X.wk}</small><b class="h3-big">${X.d.getDate()}</b>`));
 hg3Add('kalender','Jam & Tanggal','Kalender bulan',[3,3], X=>{ const d=X.d, y=d.getFullYear(), m=d.getMonth(), first=(new Date(y,m,1).getDay()+6)%7, n=new Date(y,m+1,0).getDate(); let c=['S','S','R','K','J','S','M'].map(x=>`<i>${x}</i>`).join('')+'<span></span>'.repeat(first); for(let i=1;i<=n;i++) c+=`<span${i===d.getDate()?' class="on"':''}>${i}</span>`; return _h3go('', `<b class="h3-t">${d.toLocaleDateString('id-ID',{month:'long',year:'numeric'})}</b><div class="h3-cal">${c}</div>`); });
 hg3Add('zona','Jam & Tanggal','WIB · WITA · WIT',[3,1], ()=>_h3go('', `<div class="h3-row">${[['WIB',7],['WITA',8],['WIT',9]].map(z=>`<div><b class="h3-t">${_h3zone(z[1])}</b><small>${z[0]}</small></div>`).join('')}</div>`));
-hg3Add('hariPct','Jam & Tanggal','Hari berjalan',[2,1], X=>_h3go('', `<b class="h3-t">Hari ini ${_h3dayPct(X.d)}%</b>${_h3bar(_h3dayPct(X.d))}`));
+hg3Add('hariPct','Jam & Tanggal','Hari berjalan',[2,1], X=>{ const n=_h3dayPct(X.d); return _h3go('', `<div class="h3-row h3-prow"><div class="h3-ring h3-rs">${hgwRing(n)}<b>${n}%</b></div><div class="h3-left"><b class="h3-t">Hari ini</b><small>sisa ${24-X.d.getHours()} jam lagi</small></div></div>`); });
 hg3Add('tahunPct','Jam & Tanggal','Tahun berjalan',[2,1], X=>_h3go('', `<b class="h3-t">${X.d.getFullYear()}: ${_h3yearPct(X.d)}%</b>${_h3bar(_h3yearPct(X.d))}`));
 hg3Add('tahunBaru','Jam & Tanggal','Menuju tahun baru',[1,1], X=>_h3stat(Math.ceil((new Date(X.d.getFullYear()+1,0,1)-X.d)/86400000), 'hari ke '+(X.d.getFullYear()+1)));
 /* Sapaan & profil */
 hg3Add('sapaan','Sapaan & Profil','Sapaan',[2,1], X=>_h3go(`nav('profil')`, `<b class="h3-t">${getGreeting()}${X.nm?', '+X.nm:''}</b><small>${X.wk}, ${X.tg}</small>`));
 hg3Add('sapaanJam','Sapaan & Profil','Sapaan + jam besar',[3,2], X=>_h3go(`nav('profil')`, `<b class="h3-t">${getGreeting()}${X.nm?', '+X.nm:''}</b><b class="h3-big" data-hgw>${X.clk}</b><small>${X.wk}, ${X.tg}</small>`));
 hg3Add('avatar','Sapaan & Profil','Foto avatar',[1,1], ()=>_h3go(`nav('profil')`, _h3av(), 'h3-p'));
-hg3Add('profil','Sapaan & Profil','Profil',[2,2], X=>_h3go(`nav('profil')`, `${_h3av()}<b class="h3-t">${X.nm||'Profil'}</b><small>Level ${X.lv.level}</small>${_h3bar(X.pct)}`));
-hg3Add('profilBaris','Sapaan & Profil','Profil memanjang',[3,1], X=>_h3go(`nav('profil')`, `<div class="h3-row">${_h3av()}<div class="h3-left"><b class="h3-t">${X.nm||'Profil'}</b><small>Level ${X.lv.level} · ${X.p.streak||0} hari</small></div></div>`));
+hg3Add('profil','Sapaan & Profil','Profil',[2,2], X=>_h3go(`nav('profil')`, `${_h3av()}<b class="h3-t">${X.nm||'Profil'}</b><span class="h3-chips"><span class="h3-chip">Lv ${X.lv.level}</span><span class="h3-chip"><i class=svi-flame></i> ${X.p.streak||0}</span></span>${_h3bar(X.pct)}`));
+hg3Add('profilBaris','Sapaan & Profil','Profil memanjang',[3,1], X=>_h3go(`nav('profil')`, `<div class="h3-row h3-prow">${_h3av()}<div class="h3-left"><b class="h3-t">${X.nm||'Profil'}</b><span class="h3-chips"><span class="h3-chip">Lv ${X.lv.level}</span><span class="h3-chip"><i class=svi-flame></i> ${X.p.streak||0} hari</span></span>${_h3bar(X.pct)}<small>${X.lv.cur}/${X.lv.need} XP</small></div></div>`));
 /* Progres */
 hg3Add('level','Progres','Lingkaran level',[1,1], X=>_h3go(`nav('profil')`, `<div class="h3-ring">${hgwRing(X.pct)}<b>${X.lv.level}</b></div>`, 'h3-p'));
 hg3Add('xpBar','Progres','Bar XP',[2,1], X=>_h3go(`nav('profil')`, `<b class="h3-t">Lv ${X.lv.level} · ${X.lv.cur}/${X.lv.need}</b>${_h3bar(X.pct)}`));
-hg3Add('streak','Progres','Streak',[1,1], X=>_h3stat(X.p.streak||0, 'hari beruntun', `nav('profil')`, '<i class=svi-flame></i>'));
+hg3Add('streak','Progres','Streak',[1,1], X=>_h3stat(X.p.streak||0, 'hari', `nav('profil')`, '<i class=svi-flame></i>'));
 hg3Add('streakMinggu','Progres','Streak minggu ini',[3,1], ()=>{ const w=_hgwWeek(); return _h3go(`nav('profil')`, `<div class="hgw-wk h3-wk">${w.h}</div>`); });
 hg3Add('misi','Progres','Hitungan misi',[1,1], X=>_h3stat(X.doneN+'/'+QUESTS.length, 'misi'));
 hg3Add('misiList','Progres','Daftar misi + klaim',[3,2], (X,w,h)=>_h3go('', `<b class="h3-t">Misi harian</b><div class="h3-list">${_hgwQ(X, Math.max(1,h*2-1))}</div>`, 'h3-top'));
 hg3Add('toolDipakai','Progres','Tool dipakai',[1,1], X=>_h3stat(X.p.toolsUsed||0, 'tool dipakai'));
-hg3Add('gameMenang','Progres','Game dimenangkan',[1,1], X=>_h3stat(X.p.gamesWon||0, 'kali menang', `nav('cat-game')`, '<i class=svi-trophy></i>'));
+hg3Add('gameMenang','Progres','Game dimenangkan',[1,1], X=>_h3stat(X.p.gamesWon||0, 'menang', `nav('cat-game')`, '<i class=svi-trophy></i>'));
 hg3Add('totalTool','Progres','Jumlah tool',[1,1], ()=>_h3stat(allTools().length, 'total tool', `nav('search')`));
 /* Pintasan & tool */
 hg3Add('cari','Pintasan & Tool','Kotak cari',[3,1], ()=>_h3go(`nav('search')`, `<div class="h3-row"><span class="h3-em">${_h3cari()}</span><small>Cari tool atau game…</small></div>`));
@@ -9216,7 +9216,7 @@ const _h3cg = c=> `onclick="event.stopPropagation();nav('cat-${c.id}')"`;
 const _h3one = it=> CATS.find(c=>c.id===(it.cats||[])[0]) || CATS[0];
 hg3Add('katIkon','Kategori','Ikon satu kategori',[1,1], (X,w,h,it)=>{ const c=_h3one(it); return `<div class="h3w h3-bare" ${_h3cg(c)}>${_h3ci(c)}<small class="h3-lb">${c.nm}</small></div>`; }, {cat:1, bottom:true});
 hg3Add('katKartu','Kategori','Kartu kategori',[2,1], (X,w,h,it)=>{ const c=_h3one(it); return `<div class="h3w h3-card" style="${catNeon(c)}" ${_h3cg(c)}>${_h3ci(c)}<b class="h3-t">${c.nm}</b><small>${c.tools.length} tool</small></div>`; }, {cat:1, bottom:true});
-hg3Add('katGrid','Kategori','Kumpulan ikon',[2,2], (X,w,h,it)=>_h3go('', `<div class="h3-grid h3-scroll" style="--c:${w}">${_h3cats(it).map(c=>`<div class="h3-cc" ${_h3cg(c)}>${_h3ci(c)}<small>${c.nm}</small></div>`).join('')}</div>`, 'h3-top'), {cat:99, bottom:true});
+hg3Add('katGrid','Kategori','Kumpulan ikon',[2,2], (X,w,h,it)=>_h3go('', `<div class="h3-grid h3-scroll h3-fit" style="--c:${w};--r:${Math.min(h, Math.ceil(_h3cats(it).length/w))}">${_h3cats(it).map(c=>`<div class="h3-cc" ${_h3cg(c)}>${_h3ci(c)}<small>${c.nm}</small></div>`).join('')}</div>`, 'h3-top'), {cat:99, bottom:true});
 hg3Add('katDaftar','Kategori','Daftar kategori',[3,2], (X,w,h,it)=>_h3go('', `<div class="h3-list h3-scroll">${_h3cats(it).map(c=>`<div class="h3-li" ${_h3cg(c)}>${_h3ci(c)}<b>${c.nm}</b><small>${c.tools.length}</small></div>`).join('')}</div>`, 'h3-top'), {cat:99, bottom:true});
 hg3Add('katGeser','Kategori','Geser samping',[3,1], (X,w,h,it)=>_h3go('', `<div class="h3-slide">${_h3cats(it).map(c=>`<div class="h3-cc" ${_h3cg(c)}>${_h3ci(c)}<small>${c.nm}</small></div>`).join('')}</div>`), {cat:99, bottom:true});
 
@@ -9237,9 +9237,31 @@ function hg3From2(o){
   o.cells.filter(e=>e&&e.f).forEach(e=>e.items.slice(1).forEach(id=>{ const p=_h3spot(c.b,1,1,999); c.b.push({k:'katIkon',x:p.x,y:p.y,w:1,h:1,cats:[id]}); }));
   return hg3Fix(c);
 }
+/* warna & hiasan per jenis widget: [warna1, warna2, ikon] */
+const HG3_ART = {
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>', cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  sun:'<circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', moon:'<path d="M20 14.5A8.5 8.5 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>',
+  star:'<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.100-6-4.5-4.2 6.100-.8z"/>', fire:'<path d="M12 22c4 0 7-2.700 7-6.500C19 10 12 8 13 2c-5 3-8 8-6 12-1.500-.5-2-1.500-2-3-1 1.500-1.500 3-1.500 4.500C3.500 19.500 8 22 12 22z"/>',
+  cup:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 4 3 4M17 6h3c0 3-1 4-3 4M12 14v4M8 21h8"/>', bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.500-3.500"/>', heart:'<path d="M12 20S3 14.500 3 8.500A4.500 4.500 0 0 1 12 6a4.500 4.500 0 0 1 9 2.500C21 14.500 12 20 12 20z"/>',
+  pen:'<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>', grid:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>'
+};
+const HG3_TONE = {
+  blue:['#4f7cff','#22d3ee'], violet:['#8b5cf6','#4f7cff'], pink:['#ec4899','#8b5cf6'], orange:['#ff7a18','#ff3d6e'], gold:['#f5b301','#ff7a18'], green:['#22c55e','#06b6d4'], teal:['#14b8a6','#3b82f6']
+};
+function hg3Style(k){
+  const m = {jam:['blue','clock'],jamTgl:['blue','clock'],jamAnalog:['teal',''],jamTumpuk:['violet','clock'],tanggal:['pink','cal'],kalender:['violet',''],zona:['teal','clock'],hariPct:['teal','clock'],tahunPct:['green','cal'],tahunBaru:['pink','star'],
+    avatar:['violet',''],profil:['violet','star'],profilBaris:['violet','star'],level:['blue',''],xpBar:['blue','bolt'],streak:['orange','fire'],streakMinggu:['orange','fire'],misi:['green','star'],misiList:['green',''],toolDipakai:['teal','bolt'],gameMenang:['gold','cup'],totalTool:['blue','grid'],
+    cari:['blue','search'],scCari:['blue',''],scProfil:['violet',''],scSkor:['gold',''],scGame:['pink',''],scAcak:['green',''],pintasan:['violet',''],hariIni:['gold','star'],lanjut:['green','bolt'],favorit:['pink','heart'],terbaru:['teal','clock'],catatan:['gold','pen'],quote:['pink','pen'],
+    katGrid:['violet',''],katDaftar:['blue',''],katGeser:['teal','']};
+  let [tone,art] = m[k] || ['blue',''];
+  if(k==='sapaan' || k==='sapaanJam'){ const h = new Date().getHours(); tone = h<11?'gold':h<15?'blue':h<18?'orange':'violet'; art = (h>=18||h<5)?'moon':'sun'; }
+  return {c:HG3_TONE[tone], art: HG3_ART[art] || ''};
+}
 function hg3Item(it, i, X, edit){
   const W = HG3[it.k];
-  return `<div class="h3-it${it.k==='katIkon'?' h3-nobg':''}" data-i="${i}" style="grid-column:${it.x+1}/span ${it.w};grid-row:${it.y+1}/span ${it.h}">${W.r(X,it.w,it.h,it)}</div>`;
+  const T = hg3Style(it.k), bare = it.k==='katIkon' || it.k==='katKartu';
+  return `<div class="h3-it h3-k-${it.k}${bare?'':' h3-tone'}${it.k==='katIkon'?' h3-nobg':''}" data-i="${i}" style="grid-column:${it.x+1}/span ${it.w};grid-row:${it.y+1}/span ${it.h};--t1:${T.c[0]};--t2:${T.c[1]}">${T.art?`<svg class="h3-art" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${T.art}</svg>`:''}${W.r(X,it.w,it.h,it)}</div>`;
 }
 function hg3Render(c){
   c = hg3Fix(c); const X = hgwCtx();
@@ -9275,7 +9297,7 @@ function hg3Editor(fs, cfg){
       if(s==='b') keys.sort((p,q)=>(HG3[q].cat?1:0)-(HG3[p].cat?1:0));
       const groups = {}; keys.forEach(k=>(groups[HG3[k].grp]=groups[HG3[k].grp]||[]).push(k));
       const cell = Math.min(58, Math.floor((Math.min(innerWidth,640)-80)/5));
-      bd.innerHTML = (old?`<button class="hgwe-btn h3-del">Hapus widget ini</button>`:`<button class="hgwe-btn h3-backz">← Ganti ukuran</button>`) + Object.keys(groups).map(g=>`<div class="hgwe-h h3-gh">${g}</div><div class="h3-pk">${groups[g].map(k=>`<div class="h3-pko" data-k="${k}"><div class="h3-pv" style="width:${w*cell}px;height:${h*cell}px">${HG3[k].r(X,w,h,old||{})}</div><b>${HG3[k].nm}</b></div>`).join('')}</div>`).join('');
+      bd.innerHTML = (old?`<button class="hgwe-btn h3-del">Hapus widget ini</button>`:`<button class="hgwe-btn h3-backz">← Ganti ukuran</button>`) + Object.keys(groups).map(g=>`<div class="hgwe-h h3-gh">${g}</div><div class="h3-pk">${groups[g].map(k=>`<div class="h3-pko" data-k="${k}"><div class="h3-pv${k==='katIkon'||k==='katKartu'?'':' h3-tone'}" style="width:${w*cell}px;height:${h*cell}px;--t1:${hg3Style(k).c[0]};--t2:${hg3Style(k).c[1]}">${HG3[k].r(X,w,h,old||{})}</div><b>${HG3[k].nm}</b></div>`).join('')}</div>`).join('');
       bd.scrollTop = 0;
       const d = bd.querySelector('.h3-del'); if(d) d.onclick = ()=>{ cfg[s].splice(cfg[s].indexOf(old),1); sh.close(); draw(); };
       const z = bd.querySelector('.h3-backz'); if(z) z.onclick = sizes;
@@ -29521,6 +29543,41 @@ body.hcue-open #bottomnav,body.hcue-open .bnx-root,body.hcue-open [class*="bnx-"
 .h3-gh{margin:16px 0 8px;}
 .h3-pk{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;}
 .h3-pko{cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:72px;}.h3-pko>b{font-size:11px;max-width:120px;text-align:center;}
+/* --- warna & hiasan --- */
+.h3-tone{background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--t2) 34%,transparent),transparent 65%),linear-gradient(145deg,color-mix(in srgb,var(--t1) 36%,var(--surface)),color-mix(in srgb,var(--t1) 8%,var(--surface)) 75%);border-color:color-mix(in srgb,var(--t1) 55%,var(--border));box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 6px 16px -10px var(--t1);}
+.h3-art{position:absolute;right:-8cqmin;bottom:-12cqmin;width:72cqmin;height:72cqmin;color:var(--t2);opacity:.2;transform:rotate(-12deg);pointer-events:none;}
+.h3-tone .h3w small{color:color-mix(in srgb,var(--text) 72%,var(--t2));}
+.h3-tone .h3-bar{background:color-mix(in srgb,var(--text) 14%,transparent);height:clamp(6px,7cqmin,10px);}
+.h3-tone .h3-bar i{background:linear-gradient(90deg,var(--t1),var(--t2));border-radius:9px;box-shadow:0 0 8px var(--t2);}
+.h3-tone .h3-stack em,.h3-tone .h3-ac{color:var(--t2)!important;}
+.h3-tone .h3-rg circle:last-of-type,.h3-tone .hgw-rg circle:last-of-type{stroke:var(--t2);}
+.h3-tone .h3-ic,.h3-tone .h3-em .icon-img{filter:drop-shadow(0 4px 8px color-mix(in srgb,var(--t1) 60%,transparent));}
+.h3-tone .hgw-qr{background:color-mix(in srgb,var(--text) 9%,transparent);}
+.h3-chips{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;}
+.h3-chip{font-size:clamp(9px,9cqmin,12px);font-weight:800;padding:2px 8px;border-radius:99px;white-space:nowrap;background:color-mix(in srgb,var(--t1) 38%,transparent);border:1px solid color-mix(in srgb,var(--t2) 50%,transparent);}
+.h3-prow{height:100%;justify-content:flex-start;gap:10px;}
+.h3-row>div.h3-left{gap:4px;text-align:left;}.h3-left .h3-chips{justify-content:flex-start;}.h3-left .h3-bar{width:100%;}
+.h3-ring.h3-rs{width:78cqh;height:78cqh;flex:0 0 auto;display:block;}.h3-ring.h3-rs b{font-size:19cqh;}
+.h3-k-profilBaris .h3-av{width:min(76cqh,40cqw);height:min(76cqh,40cqw);}
+.h3-k-quote p,.h3-k-catatan p{font-style:italic;}
+.h3-grid.h3-fit{flex:1;align-content:space-evenly;}
+.h3-fit .h3-cc .h3-ci{width:min(13cqw,calc(86cqh / var(--r) - 20px));height:auto;min-width:26px;}
+.h3-top:has(.h3-grid){justify-content:space-between;}
+.h3-top>.h3-grid{margin-block:auto;}
+.h3-grid .hgw-t .hgw-ti{width:min(13cqw,46px)!important;height:min(13cqw,46px)!important;}
+/* kotak lebar & pendek: angka dan ikon sejajar supaya tidak terpotong */
+@container (min-aspect-ratio: 17/10){
+  .h3-k-streak .h3w,.h3-k-gameMenang .h3w,.h3-k-tahunBaru .h3w,.h3-k-misi .h3w,.h3-k-toolDipakai .h3w,.h3-k-totalTool .h3w{flex-direction:row;gap:7cqh;padding:6cqh;}
+  .h3w .h3-big{font-size:min(22cqw,44cqh);}
+  .h3-em{font-size:36cqh;}
+}
+.h3w>.h3-t,.h3w>small,.h3w>.h3-chips{flex-shrink:0;}
+.h3-k-profil .h3w{gap:2cqmin;padding:5cqmin;}.h3-k-profil .h3-av{width:40cqmin;height:40cqmin;}.h3-k-profil .h3-chip{padding:0 7px;}
+@container (min-aspect-ratio: 3/1){
+  .h3-k-sapaan .h3w{align-items:flex-start;text-align:left;padding-left:18px;}
+  .h3-k-sapaan .h3-t{font-size:clamp(11px,28cqh,21px);}
+  .h3-k-sapaan .h3-art{right:12px;bottom:8cqh;width:80cqh;height:80cqh;opacity:.75;}
+}
 .h3-pick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
 .h3-pick button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);border-radius:14px;font:inherit;cursor:pointer;min-width:0;}
 .h3-pick button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--surface));}.h3-pick .h3-ci{width:40px;height:40px;}.h3-pick small{font-size:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
