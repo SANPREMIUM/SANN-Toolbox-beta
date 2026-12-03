@@ -9138,14 +9138,30 @@ const HG3_SIZES = ['1x1','2x1','1x2','2x2','3x1','1x3','3x2','2x3','4x1','1x4','
 const HG3 = {};
 function hg3Add(k, grp, nm, min, r, extra){ HG3[k] = Object.assign({grp, nm, min, r}, extra||{}); }
 const _h3e = s=>escapeHtml(String(s));
-const _h3ico = (k)=>({profil:icoImg('profil','⭐'), skor:icoImg('skor','🏆'), game:icoImg('game','🎮'), cari:'🔎', acak:'🎲'})[k];
+const _h3svg = d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;display:block">${d}</svg>`;
+const _h3cari = ()=> icoImg('cari', _h3svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'));
+const _h3ico = k=> k==='cari' ? _h3cari() : k==='acak' ? _svgAcak('') : k==='profil' ? icoImg('profil', _h3svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/>')) : k==='skor' ? icoImg('skor', '<i class=svi-trophy></i>') : icoImg('game', _h3svg('<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10.5v4M5 12.5h4M16 11.5h.01M18 14h.01"/>'));
 const _h3go = (go, html, cls)=> `<div class="h3w ${cls||''}"${go?` onclick="${go}"`:''}>${html}</div>`;
 const _h3stat = (big, lbl, go, ic)=> _h3go(go, `${ic?`<span class="h3-em">${ic}</span>`:''}<b class="h3-big">${big}</b><small>${lbl}</small>`);
 const _h3zone = off=>{ const d = new Date(Date.now()+off*3600000), z=n=>String(n).padStart(2,'0'); return z(d.getUTCHours())+'.'+z(d.getUTCMinutes()); };
-const _h3av = ()=> `<div class="h3-av"><img loading="lazy" src="${avatarSrc('avatar-1')}" alt="" onerror="this.style.display='none'"></div>`;
+function _h3avHtml(){
+  const u = DB.get('h3Ava', null), me = currentUsername(), c = u && u.me===me ? u : {};
+  const bd = c.border && c.border!=='none' && BORDER_FIT[c.border] ? c.border : '';
+  return `<div class="h3-av${bd?' bd':''}" style="${bd?borderFitStyle(bd):''}"><img class="h3-ph" src="${avatarSrc(c.avatar||'avatar-1')}" alt="" onerror="this.style.display='none'">${bd?`<img class="h3-bd" src="${borderSrc(bd)}" alt="" onerror="this.style.display='none'">`:''}</div>`;
+}
+const _h3av = _h3avHtml;
+/* ambil avatar + border yang sedang dipakai, lalu segarkan widget profil */
+async function hg3Avatar(){
+  try{
+    const me = currentUsername(); if(!me) return;
+    const rec = await fsGetUser(me); if(!rec) return;
+    DB.set('h3Ava', {me, avatar:rec.avatar||'', border:rec.border||''});
+    document.querySelectorAll('.h3-av').forEach(e=>{ e.outerHTML = _h3avHtml(); });
+  }catch(e){}
+}
 const _h3bar = pct=> `<div class="h3-bar"><i style="width:${Math.max(3,Math.min(100,pct))}%"></i></div>`;
 const _h3sc = (k,nm,go)=> _h3go(go, `<span class="h3-ic">${_h3ico(k)}</span><small>${nm}</small>`);
-const _h3tool = (t,lbl)=> t ? _h3go(`nav('tool-${t.id}')`, `<span class="h3-ic">${icoImg(t.id,t.em)}</span><b class="h3-t">${_h3e(t.nm)}</b><small>${lbl}</small>`) : _h3go(`nav('search')`, `<span class="h3-ic">🔎</span><small>${lbl}</small>`);
+const _h3tool = (t,lbl)=> t ? _h3go(`nav('tool-${t.id}')`, `<span class="h3-ic">${icoImg(t.id,t.em)}</span><b class="h3-t">${_h3e(t.nm)}</b><small>${lbl}</small>`) : _h3go(`nav('search')`, `<span class="h3-ic">${_h3cari()}</span><small>${lbl}</small>`);
 const _h3tools = (list,w,h,ttl,empty)=> _h3go('', `<b class="h3-t">${ttl}</b>${list.length?`<div class="h3-grid" style="--c:${w}">${list.slice(0,w*Math.max(1,h)).map(hgwT).join('')}</div>`:`<small>${empty}</small>`}`, 'h3-top');
 const _h3dayPct = d=> Math.round((d.getHours()*60+d.getMinutes())/14.4);
 const _h3yearPct = d=>{ const a=new Date(d.getFullYear(),0,1), b=new Date(d.getFullYear()+1,0,1); return Math.round((d-a)/(b-a)*100); };
@@ -9171,15 +9187,15 @@ hg3Add('profilBaris','Sapaan & Profil','Profil memanjang',[3,1], X=>_h3go(`nav('
 /* Progres */
 hg3Add('level','Progres','Lingkaran level',[1,1], X=>_h3go(`nav('profil')`, `<div class="h3-ring">${hgwRing(X.pct)}<b>${X.lv.level}</b></div>`, 'h3-p'));
 hg3Add('xpBar','Progres','Bar XP',[2,1], X=>_h3go(`nav('profil')`, `<b class="h3-t">Lv ${X.lv.level} · ${X.lv.cur}/${X.lv.need}</b>${_h3bar(X.pct)}`));
-hg3Add('streak','Progres','Streak',[1,1], X=>_h3stat(X.p.streak||0, 'hari beruntun', `nav('profil')`, '🔥'));
+hg3Add('streak','Progres','Streak',[1,1], X=>_h3stat(X.p.streak||0, 'hari beruntun', `nav('profil')`, '<i class=svi-flame></i>'));
 hg3Add('streakMinggu','Progres','Streak minggu ini',[3,1], ()=>{ const w=_hgwWeek(); return _h3go(`nav('profil')`, `<div class="hgw-wk h3-wk">${w.h}</div>`); });
 hg3Add('misi','Progres','Hitungan misi',[1,1], X=>_h3stat(X.doneN+'/'+QUESTS.length, 'misi'));
 hg3Add('misiList','Progres','Daftar misi + klaim',[3,2], (X,w,h)=>_h3go('', `<b class="h3-t">Misi harian</b><div class="h3-list">${_hgwQ(X, Math.max(1,h*2-1))}</div>`, 'h3-top'));
 hg3Add('toolDipakai','Progres','Tool dipakai',[1,1], X=>_h3stat(X.p.toolsUsed||0, 'tool dipakai'));
-hg3Add('gameMenang','Progres','Game dimenangkan',[1,1], X=>_h3stat(X.p.gamesWon||0, 'kali menang', `nav('cat-game')`, '🏆'));
+hg3Add('gameMenang','Progres','Game dimenangkan',[1,1], X=>_h3stat(X.p.gamesWon||0, 'kali menang', `nav('cat-game')`, '<i class=svi-trophy></i>'));
 hg3Add('totalTool','Progres','Jumlah tool',[1,1], ()=>_h3stat(allTools().length, 'total tool', `nav('search')`));
 /* Pintasan & tool */
-hg3Add('cari','Pintasan & Tool','Kotak cari',[3,1], ()=>_h3go(`nav('search')`, `<div class="h3-row"><span class="h3-em">🔎</span><small>Cari tool atau game…</small></div>`));
+hg3Add('cari','Pintasan & Tool','Kotak cari',[3,1], ()=>_h3go(`nav('search')`, `<div class="h3-row"><span class="h3-em">${_h3cari()}</span><small>Cari tool atau game…</small></div>`));
 hg3Add('scCari','Pintasan & Tool','Tombol cari',[1,1], ()=>_h3sc('cari','Cari',`nav('search')`));
 hg3Add('scProfil','Pintasan & Tool','Tombol profil',[1,1], ()=>_h3sc('profil','Profil',`nav('profil')`));
 hg3Add('scSkor','Pintasan & Tool','Tombol papan skor',[1,1], ()=>_h3sc('skor','Skor',`nav('leaderboard')`));
@@ -9227,6 +9243,7 @@ function hg3Item(it, i, X, edit){
 }
 function hg3Render(c){
   c = hg3Fix(c); const X = hgwCtx();
+  setTimeout(hg3Avatar, 0);
   const sec = (s,cls)=> c[s].length ? `<div class="h3-sec ${cls}"><div class="h3-board">${c[s].map((it,i)=>hg3Item(it,i,X)).join('')}</div></div>` : '';
   return `<div class="h3">${sec('a','h3-A')}${sec('b','h3-B')}</div>`;
 }
@@ -9320,7 +9337,7 @@ function hg3Editor(fs, cfg){
     const up = ev=>{ if(ev.pointerId===pid) end(true); }, cn = ev=>{ if(ev.pointerId===pid) end(false); };
     window.addEventListener('pointermove',mv); window.addEventListener('pointerup',up); window.addEventListener('pointercancel',cn);
   });
-  draw();
+  draw(); hg3Avatar();
   return ()=>document.removeEventListener('touchmove', noScroll);
 }
 
@@ -29459,7 +29476,14 @@ body.hcue-open #bottomnav,body.hcue-open .bnx-root,body.hcue-open [class*="bnx-"
 .h3-em{font-size:clamp(16px,24cqmin,30px);line-height:1;display:flex;justify-content:center;}.h3-em .icon-img{width:1.2em;height:1.2em;}
 .h3-ic{width:52cqmin;height:52cqmin;display:flex;align-items:center;justify-content:center;font-size:34cqmin;flex-shrink:0;}.h3-ic .icon-img{width:100%;height:100%;}
 .h3-p{padding:5cqmin;}.h3-p .hgw-an{width:100%;height:100%;}
-.h3-av{height:46cqmin;width:46cqmin;border-radius:50%;overflow:hidden;border:2px solid var(--accent);background:var(--surface2);flex-shrink:0;}.h3-av img{width:100%;height:100%;object-fit:cover;display:block;}
+.h3-av{position:relative;height:46cqmin;width:46cqmin;flex-shrink:0;}
+.h3-av img{position:absolute;display:block;}
+.h3-av .h3-ph{inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid var(--accent);box-sizing:border-box;background:var(--surface2);}
+.h3-av.bd .h3-ph{inset:auto;border:0;width:calc(var(--bfit)*100%);height:calc(var(--bfit)*100%);left:calc((var(--bcx) - var(--bfit)/2)*100%);top:calc((var(--bcy) - var(--bfit)/2)*100%);}
+.h3-av .h3-bd{inset:0;width:100%;height:100%;object-fit:contain;}
+.h3-ic .icon-fallback,.h3-em .icon-fallback{width:100%;height:100%;align-items:center;justify-content:center;}
+.h3-em{align-items:center;}
+.h3-em>span,.h3-em>img,.h3-em>svg{width:1.2em!important;height:1.2em!important;flex-shrink:0;}
 .h3-p .h3-av{width:88cqmin;height:88cqmin;}
 .h3-row .h3-av{width:66cqh;height:66cqh;}
 .h3-bar{width:84%;height:6px;border-radius:9px;background:var(--surface3);overflow:hidden;flex-shrink:0;}.h3-bar i{display:block;height:100%;background:var(--accent);}
