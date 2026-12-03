@@ -6355,7 +6355,8 @@ function showConfirmModal({icon='<i class=svi-trash></i>', title, message, okTex
         <button class="ok" id="confirmBtnOk">${escapeHtml(okText)}</button>
       </div>
     </div>`;
-  const close = ()=>{ ov.classList.remove('show'); ov.innerHTML=''; };
+  const close = ()=>{ ov.classList.remove('show'); ov.innerHTML=''; sannLayer.done('confirm'); };
+  sannLayer.done('confirm', true); sannLayer.open('confirm', close);
   /* Abaikan klik "susulan" (klik ganda dari tap yang sama) beberapa saat setelah popup muncul,
      supaya popup tidak langsung tertutup sendiri. */
   const _t0 = Date.now();
@@ -8352,6 +8353,7 @@ function openNavPicker(){
   document.body.appendChild(el);
   _sheetSwipe(el);
   fillNavPicker();
+  sannLayer.open('sheet', ()=>closeCatSheet());
   requestAnimationFrame(()=>el.classList.add('open'));
 }
 function fillNavPicker(){
@@ -8481,6 +8483,30 @@ function nav(page){
     location.hash = page;
   }
 }
+/* ---------- Tombol kembali HP: tutup lapisan paling atas dulu (pop-up, menu, sheet, layar penuh) ----------
+   Tiap lapisan yang dibuka menambah satu entri riwayat (URL sama). Tombol kembali HP lalu cuma menutup
+   lapisan itu, bukan pindah halaman / keluar aplikasi. */
+window.sannLayer = (function(){
+  const stack = []; let skip = 0;
+  function open(id, closeFn){
+    if(stack.some(x=>x.id===id)) return;
+    stack.push({id, fn:closeFn});
+    try{ history.pushState({sannLayer:id}, '', location.href); }catch(e){}
+  }
+  function done(id, noBack){
+    const i = stack.findIndex(x=>x.id===id); if(i<0) return;
+    stack.splice(i,1);
+    if(noBack) return;
+    setTimeout(()=>{ try{ if(history.state && history.state.sannLayer){ skip++; history.back(); } }catch(e){} }, 0);
+  }
+  window.addEventListener('popstate', ()=>{
+    if(skip){ skip--; return; }
+    if(stack.length){ const x = stack.pop(); try{ x.fn(); }catch(e){} return; }
+    /* mendarat di entri lapisan yang sudah ditutup -> lompati */
+    try{ if(history.state && history.state.sannLayer){ skip++; history.back(); } }catch(e){}
+  });
+  return {open, done, isOpen:id=>stack.some(x=>x.id===id)};
+})();
 window.addEventListener('hashchange', ()=>{
   let h = location.hash.replace('#','');
   // Tombol kembali HP menuju entri awal yang hash-nya kosong -> anggap Beranda
@@ -8488,6 +8514,7 @@ window.addEventListener('hashchange', ()=>{
   if(!h){ h = 'home'; try{ history.replaceState(null,'','#home'); }catch(e){} }
   if(h){
     if(h !== currentPage){ _saveScroll(currentPage); _backFlag = true; } // tombol back bawaan HP
+    { const f = document.getElementById('hcueFs'); if(f){ f.remove(); document.body.classList.remove('hcue-open'); sannLayer.done('hcue', true); } }
     currentPage = h;
     render();
     _afterNav(h);
@@ -8974,11 +9001,13 @@ function renderHomeCustom(id){ const c = hcuGet(id); return c ? hcuRender(c) : n
 
 /* Editor gaya buatan sendiri (dipakai di tool Customization > Gaya Beranda) */
 function hcuEditor(el0, id, back0){
-  { const old = document.getElementById('hcueFs'); if(old) old.remove(); }
+  { const old = document.getElementById('hcueFs'); if(old) old.remove(); sannLayer.done('hcue', true); }
   const fs = document.createElement('div'); fs.id = 'hcueFs'; fs.className = 'hcue-fs';
   fs.innerHTML = `<div class="hcue-top"><button id="hcueBack" aria-label="Kembali">←</button><b>Buat Gaya Beranda Sendiri</b></div><div class="hcue-body"></div>`;
   document.body.appendChild(fs); document.body.classList.add('hcue-open');
-  fs.querySelector('#hcueBack').onclick = ()=>{ fs.remove(); document.body.classList.remove('hcue-open'); try{ back0 && back0(); }catch(e){} };
+  const close = ()=>{ if(fs.parentNode) fs.remove(); document.body.classList.remove('hcue-open'); sannLayer.done('hcue'); try{ back0 && back0(); }catch(e){} };
+  sannLayer.open('hcue', close);
+  fs.querySelector('#hcueBack').onclick = close;
 }
 function renderHome(){
   { const L0 = DB.get('homeLayout','klasik'); if(typeof L0==='string' && L0.indexOf('cu:')===0){ const h = renderHomeCustom(L0.slice(3)); if(h) return h; } }
@@ -9118,6 +9147,7 @@ function _sheetSwipe(el){
 function closeCatSheet(instant){
   document.querySelectorAll('#catSheetClosing').forEach(e=>e.remove());
   const el=document.getElementById('catSheet'); if(!el) return;
+  sannLayer.done('sheet', instant===true);
   if(instant===true){ el.remove(); return; }
   el.id='catSheetClosing';
   el.classList.remove('open');
@@ -9133,6 +9163,7 @@ function openCatSheet(){
     <div class="cs-grid">${CATS.map(c=>`<div class="cat-tile" onclick="closeCatSheet();nav('cat-${c.id}')"><div class="ct-ic" style="${catNeon(c)}">${icoImg(c.id,c.em)}</div><div class="ct-nm">${c.nm}</div><div class="ct-ct">${c.tools.length} tools</div></div>`).join('')}</div></div>`;
   document.body.appendChild(el);
   _sheetSwipe(el);
+  sannLayer.open('sheet', ()=>closeCatSheet());
   requestAnimationFrame(()=>el.classList.add('open'));
 }
 
@@ -11307,6 +11338,7 @@ function pfTab(t){
 /* popup pensil di profil: pilih Avatar (atas) atau Border (bawah) */
 function closeAvatarMenu(){
   const el=document.getElementById('pfEditPop'); if(!el) return;
+  sannLayer.done('avmenu');
   el.classList.remove('open');
   setTimeout(()=>{ if(el.parentNode) el.remove(); }, 200);
 }
@@ -11323,6 +11355,7 @@ function openAvatarMenu(){
       <div class="pf-pop-row" onclick="closeAvatarMenu();nav('border-shop')"><span class="pf-pop-th ring"></span><span class="pf-pop-tx"><b>Border</b><span>Ganti atau beli border</span></span><i>›</i></div>
     </div>`;
   document.body.appendChild(el);
+  sannLayer.open('avmenu', ()=>closeAvatarMenu());
   requestAnimationFrame(()=>el.classList.add('open'));
 }
 /* ---------- Keamanan Akun: hubungkan/ganti email & ganti password ----------
@@ -11883,6 +11916,7 @@ function openMenu(){
     CATS.map(c=>`<div class="menu-group"><div class="menu-cat" onclick="menuToggleGroup(this.parentNode)"><span class="menu-ic mc-ic" style="background:${CAT_COLORS[c.id]||'linear-gradient(135deg,var(--accent),var(--accent2))'}">${icoImg(c.id,c.em)}</span><span class="mc-nm">${c.nm}</span><span class="mc-ct">${c.tools.length}</span><span class="mc-chev">${_mic('chev',14)}</span></div><div class="mg-body">` + c.tools.map(t=>`<div class="menu-item" onclick="nav('tool-${t.id}')"><span class="menu-ic">${icoImg(t.id,t.em)}</span><span class="mi-nm">${t.nm}</span></div>`).join('') + `</div></div>`).join('');
   d.classList.add('show');
   document.getElementById('menuOverlay').classList.add('show');
+  sannLayer.open('menu', ()=>closeMenu());
 }
 function menuToggleGroup(g){
   const was = g.classList.contains('open');
@@ -11906,6 +11940,7 @@ function menuSearch(q){
     : `<div style="padding:18px 8px;color:var(--muted);font-size:13px;text-align:center;">Tidak ada tools ditemukan</div>`;
 }
 function closeMenu(){
+  sannLayer.done('menu');
   document.getElementById('menuDrawer').classList.remove('show');
   document.getElementById('menuOverlay').classList.remove('show');
 }
@@ -27750,6 +27785,13 @@ function init(){
   }catch(e){}
   render();
   initAuthGate();
+  /* Chrome/WebView melompati entri riwayat yang dibuat tanpa sentuhan pengguna, jadi saat app dibuka langsung
+     di halaman selain Beranda, tombol kembali bisa langsung keluar. Susun ulang riwayat di sentuhan pertama. */
+  if(h && h!=='home'){
+    const fix = ()=>{ ['pointerdown','touchstart','keydown'].forEach(t=>window.removeEventListener(t, fix, true));
+      try{ if(currentPage && currentPage!=='home' && !(history.state && history.state.sannLayer)){ history.replaceState(null,'','#home'); history.pushState(null,'','#'+currentPage); } }catch(e){} };
+    ['pointerdown','touchstart','keydown'].forEach(t=>window.addEventListener(t, fix, true));
+  }
 }
 init();
 
