@@ -8976,71 +8976,9 @@ function renderHomeCustom(id){ const c = hcuGet(id); return c ? hcuRender(c) : n
 function hcuEditor(el0, id, back0){
   { const old = document.getElementById('hcueFs'); if(old) old.remove(); }
   const fs = document.createElement('div'); fs.id = 'hcueFs'; fs.className = 'hcue-fs';
+  fs.innerHTML = `<div class="hcue-top"><button id="hcueBack" aria-label="Kembali">←</button><b>Buat Gaya Beranda Sendiri</b></div><div class="hcue-body"></div>`;
   document.body.appendChild(fs); document.body.classList.add('hcue-open');
-  const el = fs;
-  const back = ()=>{ fs.remove(); document.body.classList.remove('hcue-open'); try{ back0 && back0(); }catch(e){} };
-  let c = id ? hcuGet(id) : null; const isNew = !c;
-  if(!c) c = hcuDefault('Gaya Saya ' + (hcuList().length+1));
-  let pvMode = 'pt';
-  const esc = s=>escapeHtml(String(s==null?'':s));
-  function pv(){
-    const box = el.querySelector('.hcue-pv'); if(!box) return;
-    const W = pvMode==='ls' ? 780 : 380, H = pvMode==='ls' ? 380 : 700;
-    const avail = Math.max(200, box.clientWidth - 2), s = Math.min(1, avail / W);
-    box.innerHTML = `<div class="hcue-pvi ${pvMode==='ls'?'hcu-fls':''}" style="width:${W}px;height:${H}px;transform:scale(${s})">${hcuRender(c, true)}</div>`;
-    box.style.height = Math.round(H*s+2)+'px';
-  }
-  function draw(){
-    const rows = c.blocks.map((b,i)=>{ const meta = HCU_BLOCKS.find(x=>x.t===b.t)||{nm:b.t,ds:''};
-      return `<div class="hcue-blk${b.on?' on':''}">
-        <button class="hcue-tg" data-on="${i}" title="Tampil/sembunyi">${b.on?'<i class=svi-check></i>':''}</button>
-        <div class="hcue-bt"><b>${meta.nm}</b><span>${meta.ds}</span></div>
-        ${c.ls!=='satu'?`<button class="hcue-side" data-side="${i}" title="Kolom saat landscape">${b.side==='r'?'Kanan':'Kiri'}</button>`:''}
-        <button class="hcue-mv" data-up="${i}" ${i===0?'disabled':''}>▲</button><button class="hcue-mv" data-dn="${i}" ${i===c.blocks.length-1?'disabled':''}>▼</button></div>`; }).join('');
-    const opts = HCU_OPTS.map(o=>`<div class="hcue-og"><div class="hcue-ol">${o.nm}</div><div class="hcue-ch">${o.v.map(v=>`<button class="${c[o.k]===v[0]?'on':''}" data-ok="${o.k}" data-ov="${v[0]}">${v[1]}</button>`).join('')}</div></div>`).join('');
-    const st = el.querySelector('.hcue-body') ? el.querySelector('.hcue-body').scrollTop : 0;
-    el.innerHTML = `<div class="hcue-top"><button id="hcueBack" aria-label="Kembali">←</button><b>${isNew?'Buat Gaya Beranda':'Edit Gaya Beranda'}</b><button id="hcueSaveTop" class="sv">Simpan</button></div>
-      <div class="hcue-body"><div class="hcue">
-      <div class="card"><p style="margin:0 0 10px;font-size:13.5px;color:var(--muted);">Nyalakan bagian yang mau tampil, atur urutannya dengan ▲▼, lalu pilih gayanya. Pratinjau langsung berubah.</p>
-        <input class="input" id="hcueNm" maxlength="30" value="${esc(c.nm)}" placeholder="Nama gaya" style="width:100%;box-sizing:border-box;"></div>
-      <div class="hcue-pvh"><div class="section-label" style="margin:0;">Pratinjau</div><div class="hcue-ch"><button class="${pvMode==='pt'?'on':''}" data-pv="pt">Potret</button><button class="${pvMode==='ls'?'on':''}" data-pv="ls">Lanskap</button></div></div>
-      <div class="hcue-pv"></div>
-      <div class="section-label">Bagian Beranda</div>
-      <div class="hcue-blks">${rows}</div>
-      ${c.blocks.some(b=>b.t==='teks'&&b.on)?`<div class="card" style="margin-top:10px;"><div class="hcue-ol">Isi catatan / motto</div><textarea class="input" id="hcueTx" rows="2" maxlength="160" style="width:100%;box-sizing:border-box;resize:vertical;">${esc(c.teks)}</textarea></div>`:''}
-      <div class="section-label">Gaya</div>
-      <div class="card">${opts}
-        <div class="hcue-og"><div class="hcue-ol">Lengkungan sudut <em id="hcueSdV">${c.sudut}px</em></div><input type="range" min="0" max="30" value="${c.sudut}" id="hcueSd" style="width:100%"></div>
-        <div class="hcue-og"><div class="hcue-ol">Jarak antar bagian <em id="hcueJrV">${c.jarak}px</em></div><input type="range" min="4" max="24" value="${c.jarak}" id="hcueJr" style="width:100%"></div>
-      </div>
-      <button class="btn" id="hcueSave" style="width:100%;margin-top:4px;">Simpan & Pakai</button>
-      <button class="btn secondary" id="hcueCancel" style="width:100%;margin-top:8px;">Batal</button>
-    </div></div>`;
-    el.querySelector('.hcue-body').scrollTop = st;
-    pv();
-    const $ = s=>el.querySelector(s);
-    $('#hcueNm').oninput = e=>{ c.nm = e.target.value; };
-    if($('#hcueTx')) $('#hcueTx').oninput = e=>{ c.teks = e.target.value; pv(); };
-    $('#hcueSd').oninput = e=>{ c.sudut = +e.target.value; $('#hcueSdV').textContent = c.sudut+'px'; pv(); };
-    $('#hcueJr').oninput = e=>{ c.jarak = +e.target.value; $('#hcueJrV').textContent = c.jarak+'px'; pv(); };
-    el.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{ pvMode = b.dataset.pv; draw(); });
-    el.querySelectorAll('[data-on]').forEach(b=>b.onclick=()=>{ const x=c.blocks[+b.dataset.on]; x.on=!x.on; draw(); });
-    el.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>{ const x=c.blocks[+b.dataset.side]; x.side = x.side==='r'?'l':'r'; draw(); });
-    el.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.up; if(i>0){ const t=c.blocks[i]; c.blocks[i]=c.blocks[i-1]; c.blocks[i-1]=t; draw(); } });
-    el.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.dn; if(i<c.blocks.length-1){ const t=c.blocks[i]; c.blocks[i]=c.blocks[i+1]; c.blocks[i+1]=t; draw(); } });
-    el.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{ c[b.dataset.ok] = b.dataset.ov; draw(); });
-    $('#hcueBack').onclick = $('#hcueCancel').onclick = ()=>back();
-    $('#hcueSaveTop').onclick = ()=>$('#hcueSave').click();
-    $('#hcueSave').onclick = ()=>{
-      c.nm = (c.nm||'').trim() || 'Gaya Saya';
-      const list = hcuList(), i = list.findIndex(x=>x.id===c.id);
-      if(i>=0) list[i] = c; else list.push(c);
-      hcuSave(list);
-      fs.remove(); document.body.classList.remove('hcue-open');
-      homeSetLayout('cu:'+c.id);
-    };
-  }
-  draw();
+  fs.querySelector('#hcueBack').onclick = ()=>{ fs.remove(); document.body.classList.remove('hcue-open'); try{ back0 && back0(); }catch(e){} };
 }
 function renderHome(){
   { const L0 = DB.get('homeLayout','klasik'); if(typeof L0==='string' && L0.indexOf('cu:')===0){ const h = renderHomeCustom(L0.slice(3)); if(h) return h; } }
@@ -10896,7 +10834,7 @@ CAT_RENDERERS['tampilan'] = function(c){
       ${tWarna ? `${head(tWarna)}<div class="cz-row">${accDots}</div>` : ''}
       ${tSiap ? `${head(tSiap)}<div class="cz-row">${themeCards}</div>` : ''}
       ${(tFont && fonts.length) ? `${head(tFont)}<div class="cz-row">${fontChips}</div>` : ''}
-      ${tBer ? `${head(tBer)}<div class="cz-row">${HOME_LAYOUTS.map(x=>`<div class="cz-fc ${DB.get('homeLayout','klasik')===x.k?'on':''}" onclick="homeSetLayout('${x.k}')">${x.nm}</div>`).join('')}${hcuList().map(x=>`<div class="cz-fc ${DB.get('homeLayout','klasik')==='cu:'+x.id?'on':''}" onclick="homeSetLayout('cu:${x.id}')">✏️ ${escapeHtml(x.nm||'Gaya Saya')}</div>`).join('')}</div>` : ''}
+      ${tBer ? `${head(tBer)}<div class="cz-row">${HOME_LAYOUTS.map(x=>`<div class="cz-fc ${DB.get('homeLayout','klasik')===x.k?'on':''}" onclick="homeSetLayout('${x.k}')">${x.nm}</div>`).join('')}</div>` : ''}
       ${(tBar && window.BNX_STYLES) ? `${head(tBar)}<div class="cz-row">${BNX_STYLES.map(s=>`<div class="cz-fc ${DB.get('bnStyle','default')===s.id?'on':''}" onclick="bnxPick('${s.id}')">${escapeHtml(s.nm)}</div>`).join('')}</div>` : ''}
       ${(tIkon && window.SANN_ICONS) ? `${head(tIkon)}<div class="cz-row">${window.SANN_ICONS.map(x=>`<div class="cz-ik ${sannIconCur()===x.k?'on':''}" onclick="sannIconPick('${x.k}')"><img src="${x.src}" alt=""><div class="cz-tn">${escapeHtml(x.nm)}</div></div>`).join('')}</div>` : ''}
       <div class="cz-two">
@@ -18602,14 +18540,7 @@ TOOL_RENDERERS['set-beranda'] = function(el){
   const draw = ()=>{
   const cur = DB.get('homeLayout','klasik');
   const mine = hcuList();
-  const mineHtml = `<div class="section-label" style="margin-top:18px;">Gaya Buatanmu</div>` +
-    (mine.length ? mine.map(x=>{ const on = cur==='cu:'+x.id, n = (x.blocks||[]).filter(b=>b.on).length;
-      return `<div class="li-row clickable" data-cu="${x.id}" style="${on?'outline:2px solid var(--accent);':''}">
-      <div style="width:44px;height:44px;border-radius:14px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px;background:linear-gradient(135deg,var(--accent),var(--accent-end,var(--accent)));">✏️</div>
-      <div class="li-tx"><b style="font-family:var(--font-display);font-size:15px;">${escapeHtml(x.nm||'Gaya Saya')}</b>${on?' <i class=svi-check style="color:var(--accent)"></i>':''}<br><span style="font-size:12.5px;color:var(--muted);">${n} bagian · kartu ${escapeHtml(x.kartu||'solid')} · kategori ${escapeHtml(x.katGaya||'grid')}</span></div>
-      <div class="hcu-mine-act"><button data-ed="${x.id}" title="Edit">Edit</button><button data-dup="${x.id}" title="Duplikat">⧉</button><button data-del="${x.id}" title="Hapus"><i class=svi-trash></i></button></div></div>`; }).join('')
-    : `<p class="small-note" style="margin-top:0;">Belum ada. Susun sendiri bagian Beranda: sapaan, level, pintasan, favorit, misi, kategori, catatan, plus gaya kartu dan susunan landscape.</p>`) +
-    `<div class="hcu-new" id="hcuNew" style="margin-top:6px;"><span style="font-size:20px;line-height:1;">＋</span> Buat Gaya Beranda Sendiri</div>`;
+  const mineHtml = `<div class="hcu-new" id="hcuNew" style="margin-top:16px;"><span style="font-size:20px;line-height:1;">＋</span> Buat Gaya Beranda Sendiri</div>`;
   el.innerHTML = `<div class="card"><div style="font-family:var(--font-display);font-size:18px;font-weight:700;">Gaya Beranda</div>
     <p style="margin:6px 0 0;font-size:14px;">Pilih susunan halaman Beranda, atau buat gaya sendiri. Langsung berubah, dan tampil rapi di portrait maupun landscape.</p></div>` +
     `<div class="section-label">Gaya Bawaan</div>` +
@@ -18618,18 +18549,7 @@ TOOL_RENDERERS['set-beranda'] = function(el){
       <div class="li-tx"><b style="font-family:var(--font-display);font-size:15px;">${x.nm}</b>${x.k==='klasik'?' <span style="font-size:11px;color:var(--muted);">(awal)</span>':''}<br><span style="font-size:12.5px;color:var(--muted);">${x.ds}</span></div>
       <span style="color:var(--accent);font-weight:800;">${cur===x.k?'<i class=svi-check></i>':''}</span></div>`).join('') + mineHtml;
   [].forEach.call(el.querySelectorAll('[data-k]'), r=>{ r.onclick = ()=>{ homeSetLayout(r.dataset.k); }; });
-  [].forEach.call(el.querySelectorAll('[data-cu]'), r=>{ r.onclick = ()=>{ homeSetLayout('cu:'+r.dataset.cu); }; });
   el.querySelector('#hcuNew').onclick = ()=>{ hcuEditor(el, null, draw); };
-  [].forEach.call(el.querySelectorAll('[data-ed]'), b=>{ b.onclick = e=>{ e.stopPropagation(); hcuEditor(el, b.dataset.ed, draw); }; });
-  [].forEach.call(el.querySelectorAll('[data-dup]'), b=>{ b.onclick = e=>{ e.stopPropagation();
-    const src = hcuGet(b.dataset.dup); if(!src) return; const list = hcuList();
-    const cp = JSON.parse(JSON.stringify(src)); cp.id = hcuDefault().id; cp.nm = (src.nm||'Gaya Saya').slice(0,24)+' (salinan)';
-    list.push(cp); hcuSave(list); toast('Gaya diduplikat'); draw(); }; });
-  [].forEach.call(el.querySelectorAll('[data-del]'), b=>{ b.onclick = e=>{ e.stopPropagation();
-    const x = hcuGet(b.dataset.del); if(!x) return;
-    const doDel = ()=>{ hcuSave(hcuList().filter(y=>y.id!==x.id)); if(DB.get('homeLayout','klasik')==='cu:'+x.id) DB.set('homeLayout','klasik'); toast('Gaya "'+x.nm+'" dihapus'); draw(); };
-    if(typeof showConfirmModal==='function' && document.getElementById('confirmOverlay')) showConfirmModal({title:'Hapus gaya?', message:'"'+x.nm+'" akan dihapus. Kalau sedang dipakai, Beranda kembali ke Klasik.', okText:'HAPUS', cancelText:'BATAL', onOk:doDel});
-    else if(confirm('Hapus gaya "'+x.nm+'"?')) doDel(); }; });
   };
   draw();
 };
