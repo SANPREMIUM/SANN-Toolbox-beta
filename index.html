@@ -9335,6 +9335,44 @@ _def('catatan','2x1 3x1 4x1 5x1 2x2 3x2 4x2 5x2', (z,X,w,h,it)=>_Z(z, (z==='w'?'
 HG3.katIkon.sizes = _sz('1x1 2x2'); HG3.katKartu.sizes = _sz('2x1 3x1 2x2');
 HG3.katGrid.sizes = _sz('2x2 3x2 4x2 5x2 4x3 5x3 5x4'); HG3.katDaftar.sizes = _sz('3x2 4x2 5x2 2x3 3x3 5x3 5x4'); HG3.katGeser.sizes = _sz('3x1 4x1 5x1');
 
+/* ===== v3.2: rapikan 1 baris & tambah pilihan untuk ukuran yang sepi ===== */
+const _more = (keys, sizes)=> keys.split(' ').forEach(k=>sizes.split(' ').forEach(z=>{ if(!HG3[k].sizes.includes(z)) HG3[k].sizes.push(z); }));
+const _wrap = (k, test, fn)=>{ const old = HG3[k].r; HG3[k].r = (X,w,h,it)=> test(w,h) ? fn(X,w,h,it||{}) : old(X,w,h,it); };
+const _tall = (w,h)=> w===1 && h>1;
+const _T = (html, go)=> _Z('t', html, go);
+_wrap('tanggal', _tall, X=>_T(_c(X.wk)+_n(X.d.getDate())+_c(_bln(X.d).slice(0,3))));
+[['hariPct',X=>_h3dayPct(X.d),'hari'],['tahunPct',X=>_h3yearPct(X.d),'tahun']].forEach(a=>_wrap(a[0], _tall, X=>_T(_rg(a[1](X),a[1](X)+'%')+_c(a[2]))));
+_wrap('level', _tall, X=>_T(_rg(X.pct,X.lv.level)+_c('level')+_c(Math.round(X.pct)+'%'), "nav('profil')"));
+_wrap('misi', _tall, X=>_T(_rg(X.doneN/QUESTS.length*100, X.doneN+'/'+QUESTS.length)+_c('misi')));
+_wrap('streak', _tall, X=>_T(_ib('<i class=svi-flame></i>')+_n(X.p.streak||0)+_c('hari'), "nav('profil')"));
+[['tahunBaru','star',X=>Math.ceil((new Date(X.d.getFullYear()+1,0,1)-X.d)/86400000),'hari',''],['toolDipakai','bolt',X=>X.p.toolsUsed||0,'dipakai',''],['gameMenang','cup',X=>X.p.gamesWon||0,'menang',"nav('cat-game')"],['totalTool','grid',()=>allTools().length,'tool',"nav('search')"]]
+  .forEach(a=>_wrap(a[0], _tall, X=>_T(_ib(_art(a[1]))+_n(a[2](X))+_c(a[3]), a[4])));
+[['scCari','cari','Cari',"nav('search')"],['scProfil','profil','Profil',"nav('profil')"],['scSkor','skor','Skor',"nav('leaderboard')"],['scGame','game','Game',"nav('cat-game')"],['scAcak','acak','Acak','homeRandomTool()']]
+  .forEach(a=>_wrap(a[0], _tall, ()=>_T(`<span class="zico">${_h3ico(a[1])}</span>`+_c(a[2]), a[3])));
+_wrap('pintasan', (w,h)=>h>2, (X,w,h)=>_Z(w===1?'t':'m', `<div class="zvert" style="--c:${w}">${_scs.map(x=>`<div onclick="${x[2]}"><span class="zico">${_h3ico(x[0])}</span>${_c(x[1])}</div>`).join('')}</div>`));
+/* baris tunggal */
+_wrap('sapaan', (w,h)=>w===2&&h===1, X=>_Z('w', _col(_c(getGreeting())+_h(X.nm||'Sobat')), "nav('profil')", 'zfill'));
+_wrap('level', (w,h)=>w===2&&h===1, X=>_Z('w', _rg(X.pct,X.lv.level)+_col(_h('Level')+_c(Math.round(X.pct)+'%')), "nav('profil')"));
+_wrap('hariPct', (w,h)=>w===2&&h===1, X=>_Z('w', _rg(_h3dayPct(X.d),_h3dayPct(X.d)+'%')+_col(_h('Hari')+_c((24-X.d.getHours())+' jam lagi'))));
+['hariIni','lanjut'].forEach(k=>_wrap(k, (w,h)=>h===1&&w===2, X=>{ const t = k==='lanjut'?X.last:X.tod;
+  return _Z('w', `<span class="zico">${t?icoImg(t.id,t.em):_h3cari()}</span><b class="ztwo">${t?_h3e(t.nm):'Cari tool'}</b>`, t?`nav('tool-${t.id}')`:"nav('search')"); }));
+/* ukuran sedang & besar yang tadinya sepi */
+_wrap('jamAnalog', (w,h)=>w===2&&h===3, X=>_Z('m', `<div class="zan2">${hgwAnalog()}</div>`+_h(X.wk)+_c(X.tg)));
+_wrap('streak', (w,h)=>w===2&&h===3, X=>_Z('m', _ib('<i class=svi-flame></i>')+_n(X.p.streak||0)+_c('hari beruntun')+_week(), "nav('profil')"));
+_wrap('tanggal', (w,h)=>h===3, X=>_Z('m', `<span class="ztear">${_bln(X.d)} ${X.d.getFullYear()}</span>`+_n(X.d.getDate())+_h(X.wk)+_c(Math.ceil((new Date(X.d.getFullYear()+1,0,1)-X.d)/86400000)+' hari ke tahun baru'), '', 'zpage'));
+_wrap('sapaan', (w,h)=>h>=2&&(w>2||h>2), X=>_Z('l', _ib(_art(getGreeting().indexOf('malam')>=0?'moon':'sun'))+_c(getGreeting())+_h(X.nm||'Sobat')+_n(X.clk,' data-hgw')+_c(X.wk+', '+X.tg), "nav('profil')"));
+_wrap('sapaan', (w,h)=>(w===3&&h===2)||(w===2&&h===3), (X,w,h)=>_Z('m', (h>2?_ib(_art('sun')):'')+_c(getGreeting())+_h(X.nm||'Sobat')+_n(X.clk,' data-hgw')+_c(X.wk), "nav('profil')"));
+_more('tanggal hariPct tahunPct level misi streak tahunBaru toolDipakai gameMenang totalTool scCari scProfil scSkor scGame scAcak', '1x2');
+_more('tanggal streak level pintasan', '1x3');
+_more('jamAnalog jamTumpuk streak tanggal sapaan quote catatan misiList profil', '2x3');
+_more('pintasan', '2x3');
+_more('sapaan', '3x2 3x3');
+_more('quote catatan', '3x3 4x3 5x3');
+_more('favorit terbaru', '3x3 4x4 5x4');
+_more('misiList', '3x3 4x3');
+_more('profil', '4x3');
+_more('jamAnalog', '4x3');
+
 const _h3free = (list,x,y,w,h,maxR,skip)=> x>=0 && y>=0 && x+w<=HG3_COLS && y+h<=maxR && !list.some(o=>o!==skip && x<o.x+o.w && o.x<x+w && y<o.y+o.h && o.y<y+h);
 function _h3spot(list,w,h,maxR){ for(let y=0;y<Math.min(maxR,200);y++) for(let x=0;x<=HG3_COLS-w;x++) if(_h3free(list,x,y,w,h,maxR)) return {x,y}; return null; }
 function hg3Fix(c){
@@ -9399,7 +9437,7 @@ function hg3Editor(fs, cfg){
   }
   /* pop up: ukuran -> widget -> (kategori / teks) */
   function popup(s, old){
-    const sh = hgwSheet('', ''), ttl = sh.querySelector('.hgw-shh b'), bd = sh.querySelector('.hgw-shb'), max = SEC[s].max;
+    const sh = hgwSheet('', ''); sh.classList.add('h3-sheet'); const ttl = sh.querySelector('.hgw-shh b'), bd = sh.querySelector('.hgw-shb'), max = SEC[s].max;
     const parse = k=>k.split('x').map(Number);
     function sizes(){
       ttl.textContent = 'Pilih ukuran';
@@ -9411,8 +9449,8 @@ function hg3Editor(fs, cfg){
       const X = hgwCtx(), keys = Object.keys(HG3).filter(k=>{ const W=HG3[k]; return W.sizes.includes(w+'x'+h) && (s==='b' || !W.bottom); });
       if(s==='b') keys.sort((p,q)=>(HG3[q].cat?1:0)-(HG3[p].cat?1:0));
       const groups = {}; keys.forEach(k=>(groups[HG3[k].grp]=groups[HG3[k].grp]||[]).push(k));
-      const cell = Math.min(58, Math.floor((Math.min(innerWidth,640)-80)/5));
-      bd.innerHTML = (old?`<button class="hgwe-btn h3-del">Hapus widget ini</button>`:`<button class="hgwe-btn h3-backz">← Ganti ukuran</button>`) + Object.keys(groups).map(g=>`<div class="hgwe-h h3-gh">${g}</div><div class="h3-pk">${groups[g].map(k=>`<div class="h3-pko" data-k="${k}"><div class="h3-pv h3-k-${k}${k==='katIkon'||k==='katKartu'?'':' h3-tone'}" style="width:${w*cell}px;height:${h*cell}px;--t1:${hg3Style(k).c[0]};--t2:${hg3Style(k).c[1]}">${HG3[k].r(X,w,h,old||{})}</div><b>${HG3[k].nm}</b></div>`).join('')}</div>`).join('');
+      const bw = board(s).clientWidth || 332, cell = (bw-32)/5, pw = w*cell+(w-1)*8, ph = h*cell+(h-1)*8;
+      bd.innerHTML = (old?`<button class="hgwe-btn h3-del">Hapus widget ini</button>`:`<button class="hgwe-btn h3-backz">← Ganti ukuran</button>`) + Object.keys(groups).map(g=>`<div class="hgwe-h h3-gh">${g}</div><div class="h3-pk">${groups[g].map(k=>`<div class="h3-pko" data-k="${k}"><div class="h3-pv h3-k-${k}${k==='katIkon'||k==='katKartu'?'':' h3-tone'}" style="width:${pw}px;height:${ph}px;--t1:${hg3Style(k).c[0]};--t2:${hg3Style(k).c[1]}">${HG3[k].r(X,w,h,old||{})}</div><b>${HG3[k].nm}</b></div>`).join('')}</div>`).join('');
       bd.scrollTop = 0;
       const d = bd.querySelector('.h3-del'); if(d) d.onclick = ()=>{ cfg[s].splice(cfg[s].indexOf(old),1); sh.close(); draw(); };
       const z = bd.querySelector('.h3-backz'); if(z) z.onclick = sizes;
@@ -29656,6 +29694,7 @@ body.hcue-open #bottomnav,body.hcue-open .bnx-root,body.hcue-open [class*="bnx-"
 .h3-sizes button{min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:14px;padding:8px 2px;cursor:pointer;font:inherit;}
 .h3-sizes span{background:var(--accent);border-radius:4px;display:block;}.h3-sizes b{font-size:12px;}.h3-sizes button:disabled{opacity:.3;}.h3-sizes small{font-size:10px;}
 .h3-gh{margin:16px 0 8px;}
+.h3-pko{max-width:100%;}.h3-sheet .hgw-shb{padding-left:14px;padding-right:14px;}
 .h3-pk{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;}
 .h3-pko{cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:72px;}.h3-pko>b{font-size:11px;max-width:120px;text-align:center;}
 /* --- warna & hiasan --- */
@@ -29682,11 +29721,6 @@ body.hcue-open #bottomnav,body.hcue-open .bnx-root,body.hcue-open [class*="bnx-"
 .h3-grid .hgw-t .hgw-ti{width:min(13cqw,46px)!important;height:min(13cqw,46px)!important;}
 .h3w>.h3-t,.h3w>small,.h3w>.h3-chips{flex-shrink:0;}
 .h3-k-profil .h3w{gap:2cqmin;padding:5cqmin;}.h3-k-profil .h3-av{width:40cqmin;height:40cqmin;}.h3-k-profil .h3-chip{padding:0 7px;}
-@container (min-aspect-ratio: 3/1){
-  .h3-k-sapaan .h3w{align-items:flex-start;text-align:left;padding-left:18px;}
-  .h3-k-sapaan .h3-t{font-size:clamp(11px,28cqh,21px);}
-  .h3-k-sapaan .h3-art{right:12px;bottom:8cqh;width:80cqh;height:80cqh;opacity:.75;}
-}
 /* v3.1: tipografi tetap per ukuran */
 .h3w.z{gap:3px;padding:6px;line-height:1.2;}
 .h3w.z .zn{font-family:var(--font-display);font-weight:800;line-height:1;font-size:22px;white-space:nowrap;}
@@ -29735,6 +29769,39 @@ body.hcue-open #bottomnav,body.hcue-open .bnx-root,body.hcue-open [class*="bnx-"
 .zsearch>.zsi{width:18px;height:18px;flex:0 0 18px;display:flex;align-items:center;justify-content:center;font-size:16px;}.zsi>*{width:100%;height:100%;}
 .h3-k-cari .z>.zquad{display:flex;}
 .h3w.z-t>.zstats{flex-direction:column;gap:12px;}
+/* v3.2: perataan */
+.h3w.z.z-w{justify-content:center;align-items:center;gap:8px;padding:4px 10px;}
+.z-w>.zcol{justify-content:center;}
+.h3-k-sapaan .h3w.z.z-w,.h3-k-profilBaris .h3w.z.z-w,.h3w.z.z-w.zfill{justify-content:flex-start;padding-left:12px;}
+.h3-k-profilBaris .z-w>.zcol,.h3-k-sapaan .z-w>.zcol,.zfill>.zcol{flex:1;}
+.h3-k-profilBaris .zcol .h3-bar{width:100%;}
+.h3-k-sapaan .z-w>.zcol>.zh{white-space:normal;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.h3-k-jamTgl .h3w.z.zsplit{justify-content:space-between;padding:4px 18px;}
+.h3-k-sapaan .h3-art,.h3-k-jamTgl .z-w~.h3-art{display:none;}
+.h3-it .h3-art{opacity:.14;}
+.z-w>.zring{width:38px;height:38px;}.z-w>.zring>b{font-size:10px;}
+.z-w .zh{font-size:12.5px;}.z-w .zc{font-size:9.5px;}.z-w>.zn,.h3w.z-w>.zn{font-size:26px;}.z-w>.zib,.z-w>.zico{width:32px;height:32px;font-size:22px;}
+.ztwo{font-size:11px;font-weight:800;line-height:1.2;text-align:left;min-width:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+/* kotak sedang: muat tanpa mepet */
+.h3w.z.z-m{padding:9px 8px;gap:3px!important;}
+.h3w.z-m>.zn{font-size:30px;}.h3w.z-m>.zh{font-size:12px;line-height:1.15;}.h3w.z-m>.zc{font-size:10px;}
+.z-m>.zib{width:30px;height:30px;border-radius:10px;font-size:19px;}.z-m>.zico{width:48px;height:48px;font-size:36px;}
+.z-m>.zring{width:64px;height:64px;}.z-m>.zring>b{font-size:15px;}
+.h3w.z.zpage{padding-top:28px!important;}.zpage>.zn{font-size:40px!important;}
+.h3-k-profil .z-m .h3-av{width:50px;height:50px;}
+.z-m>.zc,.z-l>.zc{white-space:normal;text-align:center;}
+/* menjulang */
+.h3w.z.z-t{padding:8px 3px;gap:5px;}.h3w.z-t>.zn{font-size:22px;}.z-t>.zring{width:46px;height:46px;}.z-t>.zib{width:30px;height:30px;font-size:19px;border-radius:10px;}.z-t>.zico{width:36px;height:36px;font-size:28px;}
+.z-t>.zc{font-size:9.5px;}
+.zvert{display:grid;grid-template-columns:repeat(var(--c),1fr);gap:8px;width:100%;height:100%;align-content:space-evenly;justify-items:center;}.zvert>div{display:flex;flex-direction:column;align-items:center;gap:2px;}.zvert .zico{width:28px;height:28px;font-size:22px;}
+.h3-k-jamAnalog .zsplit{gap:8px;padding:8px;}.h3-k-jamAnalog .h3w.z-l>.zcol>.zn{font-size:30px;}.h3-k-jamAnalog .zsplit>.zan{height:min(100%,44cqw);}.h3-k-jamAnalog .zcol{flex-shrink:1;}.h3-k-jamAnalog .zcol .zc{white-space:normal;}
+.h3-k-profil .zrow .zc{white-space:normal;}
+.zquad .zc{white-space:normal;text-align:center;line-height:1.15;}
+.h3-k-pintasan .z-t .zvert{gap:2px;}.h3-k-pintasan .z-t .zvert .zico{width:22px;height:22px;font-size:18px;}.h3-k-pintasan .h3w.z-t{padding:4px 2px;}.h3-k-pintasan .z-t .zc{line-height:1.1;}
+.z-s>.zc{white-space:normal;text-align:center;line-height:1.1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.zan2{width:100%;max-width:120px;aspect-ratio:1;}.zan2 .hgw-an{width:100%;height:100%;}
+/* pratinjau di pop up = ukuran asli */
+.h3-pk{justify-content:center;column-gap:10px;}
 .h3-pick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
 .h3-pick button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);border-radius:14px;font:inherit;cursor:pointer;min-width:0;}
 .h3-pick button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--surface));}.h3-pick .h3-ci{width:40px;height:40px;}.h3-pick small{font-size:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
