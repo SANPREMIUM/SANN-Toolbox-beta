@@ -27548,8 +27548,9 @@ TOOL_RENDERERS['device-info'] = (el)=>{
   const mAnd=ua.match(/Android\s([\d.]+)/), mMod=ua.match(/Android\s[\d.]+;\s*([^;)]+?)(?:\sBuild|;|\))/);
   const mChr=ua.match(/(?:Chrome|CriOS)\/([\d]+)/), mFx=ua.match(/Firefox\/(\d+)/), mSaf=ua.match(/Version\/([\d.]+).*Safari/), mApp=ua.match(/SannApp\/([\d.]+)/);
   const mIos=ua.match(/OS (\d+)[_\d]* like Mac OS X/);
-  const os = mAnd?('Android '+mAnd[1]) : mIos?('iOS '+mIos[1]) : /Windows/.test(ua)?'Windows' : /Mac OS X/.test(ua)?'macOS' : /Linux/.test(ua)?'Linux' : (n.platform||'Tidak diketahui');
-  const model = mMod && mMod[1] && !/^(wv|U|K)$/.test(mMod[1]) ? mMod[1].trim() : (n.platform||'Perangkat');
+  let os = mAnd?('Android '+mAnd[1]) : mIos?('iOS '+mIos[1]) : /Windows/.test(ua)?'Windows' : /Mac OS X/.test(ua)?'macOS' : /Linux/.test(ua)?'Linux' : (n.platform||'Tidak diketahui');
+  let model = mMod && mMod[1] && !/^(wv|U|K)$/.test(mMod[1]) ? mMod[1].trim() : (n.platform||'Perangkat');
+  let plat = n.platform||'-';
   const browser = mFx?('Firefox '+mFx[1]) : mChr?(((/wv/.test(ua)||mApp)?'WebView ':'Chrome ')+mChr[1]) : mSaf?('Safari '+mSaf[1]) : 'Browser';
   const tz=(()=>{ try{ return Intl.DateTimeFormat().resolvedOptions().timeZone||'-'; }catch(e){ return '-'; } })();
 
@@ -27557,7 +27558,7 @@ TOOL_RENDERERS['device-info'] = (el)=>{
     const on=n.onLine, land=window.innerWidth>window.innerHeight;
     const tiles=[
       ['Sistem',os,'','#3b82f6',IC.phone],
-      ['Platform',n.platform||'-','','#8b5cf6',IC.chip],
+      ['Platform',plat,'','#8b5cf6',IC.chip],
       ['Ukuran Layar',screen.width+'×'+screen.height,'Area tampil '+window.innerWidth+'×'+window.innerHeight,'#06b6d4',IC.screen],
       ['Pixel Ratio',String(window.devicePixelRatio||1),'','#ec4899',IC.grid],
       ['CPU Cores',(n.hardwareConcurrency||'-')+' inti','','#f59e0b',IC.chip],
@@ -27591,6 +27592,16 @@ TOOL_RENDERERS['device-info'] = (el)=>{
     };
   }
   draw();
+  /* Chrome membekukan User Agent (selalu "Android 10; K"). Versi & model asli diambil dari Client Hints. */
+  if(n.userAgentData && n.userAgentData.getHighEntropyValues){
+    n.userAgentData.getHighEntropyValues(['platformVersion','model','architecture','bitness']).then(h=>{
+      if(!el.isConnected) return;
+      if(h.platform==='Android' || /Android/.test(os)){ if(h.platformVersion) os='Android '+String(h.platformVersion).split('.')[0]; }
+      if(h.model) model=h.model;
+      if(h.architecture==='arm' && h.bitness==='64') plat='Linux aarch64';
+      draw();
+    }).catch(()=>{});
+  }
   const re=()=>{ if(!el.isConnected){ ['online','offline','resize','orientationchange'].forEach(k=>window.removeEventListener(k,re)); return; } draw(); };
   ['online','offline','resize','orientationchange'].forEach(k=>window.addEventListener(k,re));
 };
