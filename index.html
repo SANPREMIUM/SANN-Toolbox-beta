@@ -30015,15 +30015,18 @@ html body.liquid #content .cz-fc:active{transform:scale(.95);}
 html body.liquid #bottomnav #bnScroll{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;}
 html body.liquid #bottomnav{overflow:hidden;}
 
-/* --- Drawer menu (garis tiga) --- */
-#menuOverlay{display:block!important;opacity:0;visibility:hidden;transition:opacity .4s var(--ease-sheet),visibility 0s linear .4s;}
-#menuOverlay.show{opacity:1;visibility:visible;transition:opacity .4s var(--ease-sheet),visibility 0s;}
+/* --- Drawer menu (garis tiga): buka cepat-lalu-melambat, tutup geser halus (tidak langsung hilang) --- */
+:root{--ease-close:cubic-bezier(.4,0,.2,1);}
+#menuOverlay{display:block!important;opacity:0;visibility:hidden;transition:opacity .42s var(--ease-close),visibility 0s linear .42s;}
+#menuOverlay.show{opacity:1;visibility:visible;transition:opacity .45s var(--ease-sheet),visibility 0s;}
 #menuDrawer{transform:translate3d(-104%,0,0);visibility:hidden;will-change:transform;backface-visibility:hidden;
-  transition:transform .46s var(--ease-sheet),visibility 0s linear .46s;box-shadow:none;}
-#menuDrawer.show{transform:translate3d(0,0,0);visibility:visible;transition:transform .46s var(--ease-sheet),visibility 0s;box-shadow:12px 0 40px -18px rgba(0,0,0,.55);}
-#menuDrawer>*{opacity:0;transform:translate3d(-14px,0,0);transition:opacity .18s ease,transform .18s ease;}
-#menuDrawer.show>*{opacity:1;transform:none;transition:opacity .4s ease .12s,transform .5s var(--ease-out) .12s;}
-#menuDrawer.show>*:nth-child(n+4){transition-delay:.18s;}
+  transition:transform .42s var(--ease-close),box-shadow .42s var(--ease-close),visibility 0s linear .42s;box-shadow:0 0 0 rgba(0,0,0,0);}
+#menuDrawer.show{transform:translate3d(0,0,0);visibility:visible;transition:transform .5s var(--ease-sheet),box-shadow .5s var(--ease-sheet),visibility 0s;box-shadow:12px 0 40px -18px rgba(0,0,0,.55);}
+/* isi drawer tetap terlihat saat menutup (ikut bergeser), hanya animasi masuk saat membuka */
+#menuDrawer>*{opacity:1;transform:none;}
+#menuDrawer.show>*{animation:mdKid .55s var(--ease-out) backwards;animation-delay:.1s;}
+#menuDrawer.show>*:nth-child(n+4){animation-delay:.16s;}
+@keyframes mdKid{from{opacity:0;transform:translate3d(-14px,0,0)}to{opacity:1;transform:none}}
 #menuDrawer .menu-group .mg-body{animation:none;}
 #menuDrawer .menu-group.open .mg-body{animation:mgIn .35s var(--ease-out);}
 @keyframes mgIn{from{opacity:0;transform:translate3d(0,-6px,0)}to{opacity:1;transform:none}}
@@ -30075,6 +30078,19 @@ body[data-kind="cat"] .page .tool-row:nth-child(7){animation-delay:.22s}
 body[data-kind="cat"] .page .tool-row:nth-child(8){animation-delay:.25s}
 body[data-kind="cat"] .page .tool-row:nth-child(n+9){animation-delay:.28s}
 .cat-card,.tool-row{transition:transform .35s var(--ease-out),background .25s,border-color .25s,box-shadow .3s;}
+
+/* --- Bottom bar Pulau (pill "• Customization ^"): lebih kecil & teks muat --- */
+.bx-isl{height:42px;border-radius:21px;width:172px;}
+.bx-isl.open{height:78px;border-radius:30px;}
+.bx-isc{font-size:11.5px;gap:6px;padding:0 12px;box-sizing:border-box;}
+.bx-isc .bx-ic{width:20px;height:20px;flex:none;}
+.bx-isc .bx-ic .icon-fallback{font-size:15px;}
+.bx-isc svg{width:15px;height:15px;flex:none;}
+.bx-isc .pulse{width:6px;height:6px;flex:none;}
+.bx-isc>span:not(.pulse):not(.bx-ic){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+html body.liquid:not(.light) #bnx .bx-isl.bx-gb:not(.open):not(.on):not(.act):not(.bx-act){
+  background:linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.05)),color-mix(in srgb,var(--bg,#0e0f22) 68%,transparent)!important;
+  border-color:rgba(255,255,255,.3)!important;}
 @media (prefers-reduced-motion:reduce){
   .page,body[data-kind] .page,body[data-kind="cat"] .page .tool-row{animation:none!important;}
   #menuDrawer,#menuDrawer>*,#menuOverlay,.bx2-lp{transition-duration:.01s!important;transition-delay:0s!important;}
