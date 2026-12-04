@@ -30091,6 +30091,10 @@ body[data-kind="cat"] .page .tool-row:nth-child(n+9){animation-delay:.28s}
 html body.liquid:not(.light) #bnx .bx-isl.bx-gb:not(.open):not(.on):not(.act):not(.bx-act){
   background:linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.05)),color-mix(in srgb,var(--bg,#0e0f22) 68%,transparent)!important;
   border-color:rgba(255,255,255,.3)!important;}
+
+/* --- Kolom input di dalam wadah berbingkai: tidak ada garis/lingkaran fokus ganda di dalamnya --- */
+html body :is(.bx2-ps,.menu-search,.tb-search,.dlx-field,.aif-box,.lc-search-wrap) :is(input,textarea):is(:focus,:focus-visible){
+  box-shadow:none!important;border-color:transparent!important;outline:none!important;}
 @media (prefers-reduced-motion:reduce){
   .page,body[data-kind] .page,body[data-kind="cat"] .page .tool-row{animation:none!important;}
   #menuDrawer,#menuDrawer>*,#menuOverlay,.bx2-lp{transition-duration:.01s!important;transition-delay:0s!important;}
