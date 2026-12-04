@@ -2935,13 +2935,13 @@ body.liquid :is(#bottomnav,#bnScroll,.confirm-box,.hgw-shc,#menuDrawer,#toast){-
 body.liquid :is(.confirm-box,.hgw-shc,#menuDrawer){background:color-mix(in srgb,var(--surface) 76%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 24px 60px -16px rgba(0,0,0,.6);}
 body.liquid #topbar .icon-btn:not(.theme-pill){border-radius:50%;border:1px solid color-mix(in srgb,var(--text) 16%,transparent);box-shadow:inset 0 2px 2px rgba(255,255,255,.3),inset 0 -3px 8px rgba(255,255,255,.12);}
 /* --- semua gaya bottom bar --- */
-body.liquid :is(#bottomnav #bnScroll,#bnx :is(.bx-gb,.bx-cp,.bx-isc,.bx2-pli,.bx2-ri,.bx2-wi,.bx2-pill,.bx2-pal,.bx2-lg button,.bxw button,[class*="card"],[class*="bar"],[class*="panel"],[class*="dock"])):not(.bx-act):not(.on):not(.act){
+body.liquid :is(#bottomnav #bnScroll,#bnx :is(.bx-gb,.bx-cp,.bx-isc,.bx2-ri,.bx2-wi,.bx2-pill,.bx2-pal,.bx2-lg button,.bxw button,[class*="card"],[class*="bar"],[class*="panel"],[class*="dock"])):not(.bx-act):not(.on):not(.act){
   background:linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.05) 55%,rgba(255,255,255,.12)),color-mix(in srgb,var(--surface) 48%,transparent)!important;
   border:1px solid rgba(255,255,255,.24)!important;
   -webkit-backdrop-filter:blur(14px) saturate(1.7);backdrop-filter:blur(14px) saturate(1.7);
   box-shadow:inset 0 1px 1px rgba(255,255,255,.35),inset 0 -6px 14px -10px rgba(255,255,255,.35),0 12px 28px -14px rgba(0,0,0,.6);}
-body.liquid.light :is(#bottomnav #bnScroll,#bnx :is(.bx-gb,.bx-cp,.bx2-pli,.bx2-ri,.bx2-wi,.bx2-pill,.bx2-pal)):not(.bx-act):not(.on):not(.act){border-color:#fff!important;}
-body.liquid :is(#bottomnav .active,#bnx :is(.bx-act,.bx2-bl,.bx2-fb,.bx2-fb3,.bx-cp.act,.bxw button.on,.bx2-pli button.on)){box-shadow:inset 0 2px 1px rgba(255,255,255,.5),inset 0 -4px 9px rgba(255,255,255,.22),0 10px 22px -12px var(--accent);}
+body.liquid.light :is(#bottomnav #bnScroll,#bnx :is(.bx-gb,.bx-cp,.bx2-ri,.bx2-wi,.bx2-pill,.bx2-pal)):not(.bx-act):not(.on):not(.act){border-color:#fff!important;}
+body.liquid :is(#bottomnav .active,#bnx :is(.bx-act,.bx2-bl,.bx2-fb,.bx2-fb3,.bx-cp.act,.bxw button.on)){box-shadow:inset 0 2px 1px rgba(255,255,255,.5),inset 0 -4px 9px rgba(255,255,255,.22),0 10px 22px -12px var(--accent);}
 body.liquid .bxp{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22);}
 /* gaya Beranda yang warnanya sendiri (Pixel, Metro, Kokpit, Bioskop) ikut jadi kaca */
 body.liquid #content :is(.hpx-top,.hpx-box,.hmt-top,.hmt-card,.hmt-ch,.hmt-top .t){background:linear-gradient(145deg,rgba(255,255,255,.14),transparent 55%),rgba(10,8,30,.5)!important;border:1px solid rgba(255,255,255,.28)!important;border-radius:20px!important;box-shadow:inset 0 1px 1px rgba(255,255,255,.35),0 12px 26px -16px rgba(0,0,0,.7)!important;}
@@ -2950,6 +2950,16 @@ body.liquid #content :is(.hkp-m,.hbk-hero,.hbk-po){clip-path:none!important;bord
 body.liquid #content .hkp-m{background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(34,211,238,.1))!important;}
 /* halaman penuh di luar #content */
 body.liquid :is(#hcueFs,#gateOverlay){background:radial-gradient(90% 55% at 0% 0%,color-mix(in srgb,var(--accent) 34%,transparent),transparent),radial-gradient(90% 55% at 100% 100%,color-mix(in srgb,var(--accent-end,var(--accent2)) 32%,transparent),transparent),var(--bg)!important;}
+/* tombol Palet Cari: teks gelap/terang mengikuti tema, bukan putih di atas kaca terang */
+body.liquid #bnx button.bx2-pill{color:var(--text)!important;}
+body.liquid.light #bnx button.bx2-pill{color:#3d465f!important;}
+/* --- Liquid versi terang: warna cairan lebih tegas, kaca lebih bening, tepi lebih berkilau --- */
+body.liquid.light #liquidBg{background:#e9eefc;}
+body.liquid.light #liquidBg i{opacity:.95;width:80vmax;height:80vmax;filter:saturate(1.6);}
+body.liquid.light:not([data-game="1"]) #content{--surface:rgba(255,255,255,.28);--surface2:rgba(255,255,255,.42);--surface3:rgba(255,255,255,.62);--border:rgba(255,255,255,.85);}
+body.liquid.light #content :is(.card,.cat-card:not(.colored),.tool-row,.h3-it:not(.h3-nobg),.cz-fc,.cz-tile,[class*="-card"]){border-color:rgba(255,255,255,.95);box-shadow:inset 0 2px 2px #fff,inset 2px 0 3px rgba(255,255,255,.7),inset 0 -12px 22px -14px color-mix(in srgb,var(--accent) 75%,transparent),inset -2px -2px 5px color-mix(in srgb,var(--accent-end,var(--accent2)) 28%,transparent),0 14px 28px -14px color-mix(in srgb,var(--accent) 65%,#1d2a5a);}
+body.liquid.light #content :is(.card,.cat-card:not(.colored),.tool-row,.cz-fc,.cz-tile){background-image:linear-gradient(160deg,rgba(255,255,255,.75),rgba(255,255,255,0) 38%,rgba(255,255,255,0) 70%,rgba(255,255,255,.45));}
+body.liquid.light :is(#bottomnav #bnScroll,#bnx :is(.bx-gb,.bx-cp,.bx2-ri,.bx2-wi,.bx2-pill,.bx2-pal)):not(.bx-act):not(.on):not(.act){background:linear-gradient(160deg,rgba(255,255,255,.85),rgba(255,255,255,.28) 55%,rgba(255,255,255,.6))!important;box-shadow:inset 0 2px 2px #fff,inset 0 -8px 14px -9px color-mix(in srgb,var(--accent) 80%,transparent),0 14px 28px -12px color-mix(in srgb,var(--accent) 60%,#1d2a5a)!important;}
 @media (prefers-reduced-motion:reduce){#liquidBg i{animation:none;}}
 </style>
 </head>
