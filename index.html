@@ -547,7 +547,7 @@ input[type=color]{width:100%;height:44px;border-radius:12px;border:1px solid var
    sengaja custom bukan window.confirm() karena window.confirm() bisa diblokir
    / gagal jalan kalau app dibuka di dalam webview tertentu) */
 .confirm-overlay{position:fixed;inset:0;z-index:9000;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(4,5,10,.6);backdrop-filter:blur(3px);}
-.confirm-overlay.show{display:flex;}
+.confirm-overlay.show{display:flex;z-index:100000;}
 .confirm-box{width:100%;max-width:320px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:22px 20px 16px;text-align:center;box-shadow:0 24px 60px -12px rgba(0,0,0,.55);animation:confirmPop .18s ease;}
 @keyframes confirmPop{from{transform:scale(.92);opacity:0;}to{transform:scale(1);opacity:1;}}
 .confirm-box .ic{width:46px;height:46px;border-radius:50%;background:color-mix(in srgb, var(--bad) 16%, transparent);display:flex;align-items:center;justify-content:center;font-size:21px;margin:0 auto 12px;}
@@ -9509,6 +9509,33 @@ _more('profil', '4x3');
 _more('jamAnalog', '4x3');
 
 const _h3free = (list,x,y,w,h,maxR,skip)=> x>=0 && y>=0 && x+w<=HG3_COLS && y+h<=maxR && !list.some(o=>o!==skip && x<o.x+o.w && o.x<x+w && y<o.y+o.h && o.y<y+h);
+/* Widget yang tertimpa dicarikan tempat kosong di sampingnya (baris yang sama) lebih dulu; kalau tidak ada
+   baru digeser ke bawah, berantai kalau perlu. Hasil: daftar {o,x,y} widget yang berpindah, [] kalau tidak ada,
+   atau null kalau tidak muat di batas baris. */
+function h3push(list,x,y,w,h,max){
+  const R = list.map(o=>({o:o,x:o.x,y:o.y,w:o.w,h:o.h,x0:o.x,y0:o.y,sd:false})), D = {x:x,y:y,w:w,h:h};
+  const ov = (a,b)=> a.x<b.x+b.w && b.x<a.x+a.w && a.y<b.y+b.h && b.y<a.y+a.h;
+  const side = r=>{
+    if(r.sd) return false; r.sd = true;
+    const xs = []; for(let c=0;c<=HG3_COLS-r.w;c++) if(c!==r.x) xs.push(c);
+    xs.sort((a,b)=>Math.abs(a-r.x)-Math.abs(b-r.x));
+    for(const c of xs){ const t = {x:c,y:r.y,w:r.w,h:r.h}; if(!ov(D,t) && !R.some(o=>o!==r && ov(o,t))){ r.x = c; return true; } }
+    return false;
+  };
+  for(let g=0; g<400; g++){
+    let hit = false;
+    for(const r of R){
+      if(ov(D,r)){ if(!side(r)) r.y = D.y+D.h; hit = true; break; }
+      const q = R.find(o=>o!==r && ov(o,r));
+      if(q){ const low = r.y0>q.y0 ? r : (q.y0>r.y0 ? q : (r.y!==r.y0 ? r : q)), up = low===r ? q : r; if(!side(low)) low.y = up.y+up.h; hit = true; break; }
+    }
+    if(!hit) break;
+    if(R.some(r=>r.y+r.h>max)) return null;
+    if(g===399) return null;
+  }
+  if(R.some(r=>ov(D,r) || r.y+r.h>max)) return null;
+  return R.filter(r=>r.y!==r.y0 || r.x!==r.x0).map(r=>({o:r.o,x:r.x,y:r.y}));
+}
 function _h3spot(list,w,h,maxR){ for(let y=0;y<Math.min(maxR,200);y++) for(let x=0;x<=HG3_COLS-w;x++) if(_h3free(list,x,y,w,h,maxR)) return {x,y}; return null; }
 function hg3Fix(c){
   const out = {v:3, id:c.id, nm:String(c.nm||'Gaya Saya').slice(0,24), a:[], b:[]};
@@ -9549,7 +9576,7 @@ function hg3Style(k){
 function hg3Item(it, i, X, edit){
   const W = HG3[it.k];
   const T = hg3Style(it.k), bare = it.k==='katIkon' || it.k==='katKartu';
-  return `<div class="h3-it h3-k-${it.k}${bare?'':' h3-tone'}${it.k==='katIkon'?' h3-nobg':''}" data-i="${i}" style="grid-column:${it.x+1}/span ${it.w};grid-row:${it.y+1}/span ${it.h};--t1:${T.c[0]};--t2:${T.c[1]}">${T.art?`<svg class="h3-art" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${T.art}</svg>`:''}${W.r(X,it.w,it.h,it)}</div>`;
+  return `<div class="h3-it h3-k-${it.k}${bare?'':' h3-tone'}${it.k==='katIkon'?' h3-nobg':''}" data-i="${i}" style="grid-column:${it.x+1}/span ${it.w};grid-row:${it.y+1}/span ${it.h};--t1:${T.c[0]};--t2:${T.c[1]}">${T.art?`<svg class="h3-art" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${T.art}</svg>`:''}${W.r(X,it.w,it.h,it)}${edit?`<button class="h3-x" type="button" data-x="${i}" aria-label="Hapus widget">×</button>`:''}</div>`;
 }
 function hg3Render(c){
   c = hg3Fix(c); const X = hgwCtx();
@@ -9559,7 +9586,7 @@ function hg3Render(c){
 }
 function hg3Editor(fs, cfg){
   const body = fs.querySelector('.hcue-body'), SEC = {a:{nm:'Bagian atas', max:HG3_TOPR}, b:{nm:'Bagian bawah', max:999}};
-  body.innerHTML = `<div class="h3 h3-edit">${['a','b'].map(s=>`<div class="h3-sec h3-${s.toUpperCase()}" data-s="${s}"><div class="h3-head"><b>${SEC[s].nm}</b><button class="h3-plus" data-add="${s}" aria-label="Tambah widget ${SEC[s].nm}">＋</button></div><div class="h3-board"></div></div>`).join('')}<p class="hgwe-tip">Ketuk ＋ untuk menambah. Ketuk widget untuk mengganti atau menghapus. Tahan lalu seret untuk memindahkan.</p></div>`;
+  body.innerHTML = `<div class="h3 h3-edit">${['a','b'].map(s=>`<div class="h3-sec h3-${s.toUpperCase()}" data-s="${s}"><div class="h3-head"><b>${SEC[s].nm}</b><button class="h3-plus" data-add="${s}" aria-label="Tambah widget ${SEC[s].nm}">＋</button></div><div class="h3-board"></div></div>`).join('')}<p class="hgwe-tip">Ketuk ＋ untuk menambah. Ketuk widget untuk mengganti. Ketuk tanda × di pojok widget untuk menghapus. Tahan lalu seret untuk memindahkan, termasuk antara bagian atas dan bawah (widget yang tertimpa otomatis bergeser ke samping atau ke bawah).</p></div>`;
   const board = s=>body.querySelector(`[data-s="${s}"] .h3-board`);
   function draw(){
     const X = hgwCtx();
@@ -9587,7 +9614,7 @@ function hg3Editor(fs, cfg){
       const bw = board(s).clientWidth || 332, cell = (bw-32)/5, pw = w*cell+(w-1)*8, ph = h*cell+(h-1)*8;
       bd.innerHTML = (old?`<button class="hgwe-btn h3-del">Hapus widget ini</button>`:`<button class="hgwe-btn h3-backz">← Ganti ukuran</button>`) + Object.keys(groups).map(g=>`<div class="hgwe-h h3-gh">${g}</div><div class="h3-pk">${groups[g].map(k=>`<div class="h3-pko" data-k="${k}"><div class="h3-pv h3-k-${k}${k==='katIkon'||k==='katKartu'?'':' h3-tone'}" style="width:${pw}px;height:${ph}px;--t1:${hg3Style(k).c[0]};--t2:${hg3Style(k).c[1]}">${HG3[k].r(X,w,h,old||{})}</div><b>${HG3[k].nm}</b></div>`).join('')}</div>`).join('');
       bd.scrollTop = 0;
-      const d = bd.querySelector('.h3-del'); if(d) d.onclick = ()=>{ cfg[s].splice(cfg[s].indexOf(old),1); sh.close(); draw(); };
+      const d = bd.querySelector('.h3-del'); if(d) d.onclick = ()=>{ showConfirmModal({title:'Hapus widget ini?', message:'Widget akan dihapus dari susunan Beranda.', okText:'HAPUS', cancelText:'BATAL', onOk:()=>{ const k = cfg[s].indexOf(old); if(k>=0) cfg[s].splice(k,1); sh.close(); draw(); }}); };
       const z = bd.querySelector('.h3-backz'); if(z) z.onclick = sizes;
       bd.querySelectorAll('.h3-pko').forEach(b=>b.addEventListener('click', e=>{ e.stopPropagation(); e.preventDefault(); const k=b.dataset.k; if(HG3[k].cat) cats(k,w,h); else if(HG3[k].text) text(k,w,h); else put(k,w,h,{}); }, true));
       hgwTick();
@@ -9612,36 +9639,62 @@ function hg3Editor(fs, cfg){
     }
     old ? widgets(old.w, old.h) : sizes();
   }
-  body.addEventListener('click', e=>{ const a = e.target.closest('[data-add]'); if(a) popup(a.dataset.add); });
+  body.addEventListener('click', e=>{ const x = e.target.closest('.h3-x'); if(x){ e.stopPropagation(); const sc = x.closest('[data-s]').dataset.s, tg = cfg[sc][+x.dataset.x]; if(!tg) return; showConfirmModal({title:'Hapus widget ini?', message:'Widget akan dihapus dari susunan Beranda.', okText:'HAPUS', cancelText:'BATAL', onOk:()=>{ const k = cfg[sc].indexOf(tg); if(k>=0) cfg[sc].splice(k,1); draw(); }}); return; } const a = e.target.closest('[data-add]'); if(a) popup(a.dataset.add); });
   /* tahan lama untuk memindahkan */
   let dragging = false;
   const noScroll = ev=>{ if(dragging && ev.cancelable) ev.preventDefault(); };
   document.addEventListener('touchmove', noScroll, {passive:false});
   body.addEventListener('contextmenu', e=>e.preventDefault());
   body.addEventListener('pointerdown', e=>{
+    if(e.target.closest('.h3-x')) return;
     const el = e.target.closest('.h3-board>.h3-it'); if(!el || e.button>0) return;
     const s = el.closest('[data-s]').dataset.s, bEl = board(s), it = cfg[s][+el.dataset.i], pid = e.pointerId, sx = e.clientX, sy = e.clientY;
     const r = el.getBoundingClientRect(), dx = sx-r.left, dy = sy-r.top;
     let on = false, ghost = null, mark = null, tgt = null;
     const timer = setTimeout(()=>{ on = dragging = true; try{ navigator.vibrate && navigator.vibrate(12); }catch(_){}
-      ghost = el.cloneNode(true); ghost.classList.add('h3-ghost'); Object.assign(ghost.style,{width:r.width+'px',height:r.height+'px',left:r.left+'px',top:r.top+'px'});
+      ghost = el.cloneNode(true); ghost.classList.add('h3-ghost'); ghost.querySelectorAll('.h3-x').forEach(b=>b.remove()); Object.assign(ghost.style,{width:r.width+'px',height:r.height+'px',left:r.left+'px',top:r.top+'px'});
       fs.appendChild(ghost); el.style.opacity = '.25'; mark = document.createElement('i'); mark.className = 'h3-mark'; bEl.appendChild(mark); }, 320);
     const mv = ev=>{
       if(ev.pointerId!==pid) return;
       if(!on){ if(Math.hypot(ev.clientX-sx, ev.clientY-sy)>9) end(false); return; }
       ghost.style.left = (ev.clientX-dx)+'px'; ghost.style.top = (ev.clientY-dy)+'px';
       const rb = body.getBoundingClientRect(); if(ev.clientY<rb.top+60) body.scrollTop -= 12; else if(ev.clientY>rb.bottom-60) body.scrollTop += 12;
-      const g = bEl.getBoundingClientRect(), step = (g.width+8)/HG3_COLS;
+      /* bagian tujuan: di atas papan bawah = bagian atas, selain itu = bagian bawah */
+      const bB = board('b').getBoundingClientRect();
+      const t = ev.clientY < bB.top - 6 ? 'a' : 'b', tEl = board(t), tmax = SEC[t].max;
+      const g = tEl.getBoundingClientRect(), step = (g.width+8)/HG3_COLS;
       const x = Math.max(0, Math.min(HG3_COLS-it.w, Math.round((ev.clientX-dx-g.left)/step)));
-      const y = Math.max(0, Math.min(SEC[s].max-it.h, Math.round((ev.clientY-dy-g.top)/step)));
-      let swap = null, ok = _h3free(cfg[s],x,y,it.w,it.h,SEC[s].max,it);
-      if(!ok){ swap = cfg[s].find(o=>o!==it && o.x===x && o.y===y && o.w===it.w && o.h===it.h) || null; ok = !!swap; }
-      tgt = ok ? {x,y,swap} : null;
+      const y = Math.max(0, Math.min(tmax-it.h, Math.round((ev.clientY-dy-g.top)/step)));
+      let swap = null, push = null, ok = false;
+      const forbid = t!==s && t==='a' && HG3[it.k].bottom;
+      if(!forbid){
+        /* 1) kosong -> langsung; 2) tertimpa -> widget di bawahnya otomatis bergeser ke bawah */
+        const lt = cfg[t].filter(o=>o!==it), mv2 = h3push(lt,x,y,it.w,it.h,tmax);
+        if(mv2){ push = mv2; ok = true; }
+      }
+      /* 3) kalau tidak muat digeser: bertukar tempat */
+      if(!ok && !forbid){
+        if(t===s){
+          swap = cfg[s].find(o=>o!==it && o.x===x && o.y===y && o.w===it.w && o.h===it.h) || null; ok = !!swap;
+        } else {
+          const lt = cfg[t], hit = lt.filter(o=>x<o.x+o.w && o.x<x+it.w && y<o.y+o.h && o.y<y+it.h);
+          if(hit.length===1){
+            const o = hit[0];
+            if(!(s==='a' && HG3[o.k].bottom) && _h3free(lt,x,y,it.w,it.h,tmax,o)){
+              const ls = cfg[s].filter(q=>q!==it), smax = SEC[s].max;
+              const pp = _h3free(ls,it.x,it.y,o.w,o.h,smax) ? {x:it.x,y:it.y} : _h3spot(ls,o.w,o.h,smax);
+              if(pp){ swap = {o:o,p:pp}; ok = true; }
+            }
+          }
+        }
+      }
+      tgt = ok ? {t:t,x:x,y:y,swap:swap,push:push} : null;
+      if(mark.parentNode!==tEl) tEl.appendChild(mark);
       mark.style.gridColumn = `${x+1}/span ${it.w}`; mark.style.gridRow = `${y+1}/span ${it.h}`; mark.classList.toggle('bad', !ok);
     };
     function end(commit){
       clearTimeout(timer); window.removeEventListener('pointermove',mv); window.removeEventListener('pointerup',up); window.removeEventListener('pointercancel',cn);
-      if(on){ dragging = false; ghost.remove(); if(commit && tgt){ if(tgt.swap){ tgt.swap.x=it.x; tgt.swap.y=it.y; } it.x=tgt.x; it.y=tgt.y; } draw(); }
+      if(on){ dragging = false; ghost.remove(); if(commit && tgt){ if(tgt.push) tgt.push.forEach(m=>{ m.o.x = m.x; m.o.y = m.y; }); if(tgt.t===s){ if(tgt.swap){ tgt.swap.x=it.x; tgt.swap.y=it.y; } it.x=tgt.x; it.y=tgt.y; } else { cfg[s].splice(cfg[s].indexOf(it),1); if(tgt.swap){ const o=tgt.swap.o; cfg[tgt.t].splice(cfg[tgt.t].indexOf(o),1); o.x=tgt.swap.p.x; o.y=tgt.swap.p.y; cfg[s].push(o); } it.x=tgt.x; it.y=tgt.y; cfg[tgt.t].push(it); } } draw(); }
       else if(commit) setTimeout(()=>popup(s, it), 0);
     }
     const up = ev=>{ if(ev.pointerId===pid) end(true); }, cn = ev=>{ if(ev.pointerId===pid) end(false); };
@@ -29055,7 +29108,7 @@ html body[data-bn]:not([data-bn="default"]) #bottomnav{display:none!important}
 .bx-orbw{position:absolute;width:56px;height:56px}
 .bx-orb{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;touch-action:none}
 .bx-orb .bx-ic{width:30px;height:30px}
-.bx-chips{position:absolute;display:flex;flex-direction:column;gap:8px}
+.bx-chips{position:absolute;display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .bx-orbw.r .bx-chips{right:0;align-items:flex-end}.bx-orbw.l .bx-chips{left:0;align-items:flex-start}
 .bx-orbw.up .bx-chips{bottom:66px}.bx-orbw.dn .bx-chips{top:66px}
 .bx-cp{display:flex;align-items:center;gap:10px;height:48px;border-radius:999px;background:var(--surface);border:1px solid var(--border)!important;font-size:13px;font-weight:700;white-space:nowrap;opacity:0;transform:scale(.4);pointer-events:none;transition:transform .35s cubic-bezier(.3,1.4,.5,1),opacity .2s}
@@ -30134,6 +30187,9 @@ body.hcue-open #bottomnav,body.hcue-open .bnx-root,body.hcue-open [class*="bnx-"
 .h3-slot{border:1px dashed var(--border);border-radius:14px;opacity:.6;}
 .h3-edit .h3-it,.h3-ghost{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y;cursor:pointer;z-index:1;}
 .h3-edit .h3-it *,.h3-pv *{pointer-events:none;}
+.h3-edit .h3-it{position:relative;}
+.h3-edit .h3-it .h3-x{position:absolute;top:4px;right:4px;width:24px;height:24px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.62);color:#fff;font:700 16px/1 system-ui,sans-serif;pointer-events:auto;z-index:6;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 2px 6px rgba(0,0,0,.35);}
+.h3-edit .h3-it .h3-x:active{background:#ef4444;}
 .h3-edit .h3-it.h3-nobg{border:1px solid var(--border);}
 .h3-mark{border:2px solid var(--accent);border-radius:16px;background:color-mix(in srgb,var(--accent) 22%,transparent);z-index:2;}.h3-mark.bad{border-color:#ff5c6c;background:rgba(255,92,108,.2);}
 .h3-ghost{position:fixed!important;z-index:99999;pointer-events:none;opacity:.9;transform:scale(1.05);}
