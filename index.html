@@ -30755,6 +30755,9 @@ html body.liquid #bnxDim{background:rgba(5,5,20,.18);}
 #bnx,#bottomnav{transition:opacity .3s ease,translate .35s cubic-bezier(.32,.72,0,1),visibility 0s;}
 body.menu-open :is(#bnx,#bottomnav){opacity:0;translate:0 40px;visibility:hidden;pointer-events:none!important;transition:opacity .25s ease,translate .3s cubic-bezier(.4,0,.2,1),visibility 0s linear .3s;}
 body.menu-open #bnx *{pointer-events:none!important;}
+
+/* Liquid: bagian atas ikut bergulir bersama halaman (tidak menempel di layar, jadi tidak menimpa isi) */
+html body.liquid #topbar{position:relative!important;top:auto!important;}
 </style>
 
 
