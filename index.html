@@ -70,7 +70,7 @@ button{font-family:inherit;}
 
 /* ===== TOPBAR ===== */
 #topbar{
-  position:sticky; top:0; z-index:40; display:flex; align-items:center; gap:8px;
+  position:relative; top:auto; z-index:40; display:flex; align-items:center; gap:8px;
   padding:4px 16px 6px; padding-top:calc(4px + var(--sat));
   background:linear-gradient(180deg,var(--bg) 70%,transparent); backdrop-filter:blur(6px);
 }
@@ -30757,7 +30757,12 @@ body.menu-open :is(#bnx,#bottomnav){opacity:0;translate:0 40px;visibility:hidden
 body.menu-open #bnx *{pointer-events:none!important;}
 
 /* Liquid: bagian atas ikut bergulir bersama halaman (tidak menempel di layar, jadi tidak menimpa isi) */
-html body.liquid #topbar{position:relative!important;top:auto!important;}
+html body #topbar{position:relative!important;top:auto!important;}
+/* Portrait: seluruh halaman (termasuk topbar) bergulir bersama. #app tidak lagi dipaksa setinggi layar oleh body flex, jadi #content tidak jadi scroller sendiri. */
+@media (orientation:portrait){
+  html body #app{align-self:flex-start;}
+  html body #content{overflow-y:visible;}
+}
 </style>
 
 
