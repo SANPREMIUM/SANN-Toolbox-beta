@@ -5362,7 +5362,7 @@ function renderMusicPicker(){
     `<span style="display:flex;">${_mic('plus')}</span><span style="flex:1;font-weight:700;">Unggah musik sendiri</span></div>`;
 }
 function openMusicPicker(){
-  closeMusicPicker();
+  closeMusicPicker(true);
   const o = document.createElement('div');
   o.id = 'musicPicker';
   o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;';
@@ -5374,9 +5374,12 @@ function openMusicPicker(){
   document.body.appendChild(o);
   renderMusicPicker();
 }
-function closeMusicPicker(){
+function closeMusicPicker(instant){
   const o = document.getElementById('musicPicker');
-  if(o) o.remove();
+  if(!o) return;
+  if(instant===true || o.classList.contains('closing')){ o.remove(); return; }
+  o.classList.add('closing');
+  setTimeout(()=>{ if(o.parentNode) o.remove(); }, 320);
 }
 function toggleMusic(){
   const audio = document.getElementById('bgMusic');
@@ -24969,7 +24972,69 @@ function tpInit(el,key,api){
 }
 
 TOOL_RENDERERS['g-catch'] = (el)=>{
-  const SKINS = [{em:'🧺',nm:'Keranjang'},{em:'🪣',nm:'Ember'},{em:'🛒',nm:'Troli'},{em:'🥣',nm:'Mangkuk'}];
+  /* ---- Gambar vektor (canvas path) pengganti emoji ---- */
+  const _cvOval=(c,x,y,rx,ry,col)=>{ c.fillStyle=col; c.beginPath(); c.ellipse(x,y,rx,ry,0,0,Math.PI*2); c.fill(); };
+  const _cvLeaf=(c,x,y,rx,ry,rot,col)=>{ c.save(); c.translate(x,y); c.rotate(rot); _cvOval(c,0,0,rx,ry,col); c.restore(); };
+  function drawFruit(c,k,cx,cy,s){
+    c.save(); c.translate(cx,cy); c.scale(s/32,s/32); c.lineJoin='round'; c.lineCap='round';
+    if(k==='apple'){
+      _cvOval(c,-4.5,2,9,10.5,'#dc2626'); _cvOval(c,4.5,2,9,10.5,'#ef4444'); _cvOval(c,0,3,8,10,'#ef4444');
+      c.strokeStyle='#7c4a1e'; c.lineWidth=2.2; c.beginPath(); c.moveTo(0,-7); c.quadraticCurveTo(1,-11,3,-13); c.stroke();
+      _cvLeaf(c,6,-10,5,2.4,-.5,'#4ade80'); _cvOval(c,-6,-1,2,3.6,'rgba(255,255,255,.5)');
+    } else if(k==='orange'){
+      _cvOval(c,0,2,12,12,'#f97316'); _cvOval(c,2,4,10,10,'#fb923c'); _cvLeaf(c,4,-10,5,2.4,-.4,'#4ade80');
+      _cvOval(c,0,-9.5,1.8,1.8,'#65a30d'); _cvOval(c,-5,-3,2.4,4,'rgba(255,255,255,.45)');
+    } else if(k==='grape'){
+      c.strokeStyle='#7c4a1e'; c.lineWidth=2.2; c.beginPath(); c.moveTo(0,-12); c.lineTo(1,-8); c.stroke();
+      _cvLeaf(c,5,-11,5,2.4,-.3,'#4ade80');
+      [[-6,-3],[0,-3],[6,-3],[-3,3],[3,3],[0,9]].forEach(([x,y],i)=>{ _cvOval(c,x,y,4.6,4.6,i%2?'#7c3aed':'#8b5cf6'); _cvOval(c,x-1.4,y-1.6,1.3,1.3,'rgba(255,255,255,.55)'); });
+    } else if(k==='strawberry'){
+      c.fillStyle='#f43f5e'; c.beginPath(); c.moveTo(-10,-5); c.quadraticCurveTo(-12,7,0,13); c.quadraticCurveTo(12,7,10,-5); c.quadraticCurveTo(0,-9,-10,-5); c.fill();
+      c.fillStyle='#fde68a'; [[-4,-1],[3,-2],[-1,4],[5,3],[-6,5],[1,9]].forEach(([x,y])=>{ c.beginPath(); c.ellipse(x,y,.9,1.5,0,0,7); c.fill(); });
+      [[-5,-8,-.5],[5,-8,.5],[0,-9.5,0]].forEach(([x,y,r])=>_cvLeaf(c,x,y,4.2,2.2,r,'#22c55e'));
+    } else if(k==='banana'){
+      c.strokeStyle='#ca8a04'; c.lineWidth=9; c.beginPath(); c.moveTo(-10,-7); c.quadraticCurveTo(-7,13,11,6); c.stroke();
+      c.strokeStyle='#facc15'; c.lineWidth=6.5; c.beginPath(); c.moveTo(-10,-7); c.quadraticCurveTo(-7,12,11,6); c.stroke();
+      _cvOval(c,-10.5,-8,2.2,2.2,'#7c4a1e'); _cvOval(c,11.5,6,1.6,1.6,'#7c4a1e');
+    } else if(k==='pineapple'){
+      c.fillStyle='#22c55e'; [[-5,-9,-.5],[0,-12,0],[5,-9,.5]].forEach(([x,y,r])=>_cvLeaf(c,x,y,2.6,6,r,'#22c55e'));
+      _cvOval(c,0,4,9,11,'#f59e0b'); _cvOval(c,0,4,7.6,9.6,'#fbbf24');
+      c.strokeStyle='#b45309'; c.lineWidth=1.1; c.beginPath();
+      [[-6,-2,6,10],[-6,3,2,10],[6,-2,-6,10],[6,3,-2,10],[-8,3,8,3],[-7,-2,7,-2],[-7,8,7,8]].forEach(([a,b,d,e])=>{ c.moveTo(a,b); c.lineTo(d,e); }); c.stroke();
+    }
+    c.restore();
+  }
+  function drawSkin(c,i,cx,cy,s){
+    c.save(); c.translate(cx,cy); c.scale(s/32,s/32); c.lineJoin='round'; c.lineCap='round';
+    if(i===0){ /* keranjang anyam */
+      c.strokeStyle='#a16207'; c.lineWidth=2.4; c.beginPath(); c.moveTo(-9,-3); c.bezierCurveTo(-9,-16,9,-16,9,-3); c.stroke();
+      c.fillStyle='#d9a441'; c.beginPath(); c.moveTo(-14,-3); c.lineTo(14,-3); c.lineTo(10,12); c.quadraticCurveTo(0,14,-10,12); c.closePath(); c.fill();
+      c.strokeStyle='#92610f'; c.lineWidth=1.2; c.beginPath(); c.moveTo(-12,2); c.lineTo(12,2); c.moveTo(-11,7); c.lineTo(11,7); c.moveTo(-5,-3); c.lineTo(-4,12); c.moveTo(1,-3); c.lineTo(1,13); c.moveTo(7,-3); c.lineTo(6,12); c.stroke();
+      c.fillStyle='#b9801f'; c.fillRect(-14.5,-5,29,3.4);
+    } else if(i===1){ /* ember */
+      c.strokeStyle='#94a3b8'; c.lineWidth=2; c.beginPath(); c.moveTo(-11,-6); c.bezierCurveTo(-8,-18,8,-18,11,-6); c.stroke();
+      c.fillStyle='#38bdf8'; c.beginPath(); c.moveTo(-13,-6); c.lineTo(13,-6); c.lineTo(10,12); c.quadraticCurveTo(0,14,-10,12); c.closePath(); c.fill();
+      c.fillStyle='#0ea5e9'; c.beginPath(); c.moveTo(2,-6); c.lineTo(13,-6); c.lineTo(10,12); c.lineTo(3,13); c.closePath(); c.fill();
+      _cvOval(c,0,-6,13.5,3,'#bae6fd'); _cvOval(c,0,-6,10.5,1.8,'#0369a1');
+    } else if(i===2){ /* troli */
+      c.strokeStyle='#cbd5e1'; c.lineWidth=2.4; c.beginPath(); c.moveTo(-15,-10); c.lineTo(-11,-10); c.lineTo(-7,6); c.lineTo(9,6); c.stroke();
+      c.fillStyle='#94a3b8'; c.beginPath(); c.moveTo(-11,-6); c.lineTo(14,-6); c.lineTo(10,4); c.lineTo(-8,4); c.closePath(); c.fill();
+      c.strokeStyle='#e2e8f0'; c.lineWidth=1.2; c.beginPath(); c.moveTo(-4,-6); c.lineTo(-3,4); c.moveTo(3,-6); c.lineTo(3,4); c.moveTo(9,-6); c.lineTo(7,4); c.moveTo(-10,-1); c.lineTo(12,-1); c.stroke();
+      _cvOval(c,-4,11,2.8,2.8,'#475569'); _cvOval(c,7,11,2.8,2.8,'#475569');
+    } else { /* mangkuk */
+      c.fillStyle='#3b82f6'; c.beginPath(); c.moveTo(-14,-2); c.lineTo(14,-2); c.quadraticCurveTo(13,13,0,13); c.quadraticCurveTo(-13,13,-14,-2); c.fill();
+      c.fillStyle='#2563eb'; c.beginPath(); c.moveTo(3,-2); c.lineTo(14,-2); c.quadraticCurveTo(13,13,0,13); c.quadraticCurveTo(7,10,3,-2); c.fill();
+      _cvOval(c,0,-2,14,3.4,'#93c5fd'); _cvOval(c,0,-2,11.5,2.2,'#1d4ed8');
+      c.strokeStyle='#e2e8f0'; c.lineWidth=2.4; c.beginPath(); c.moveTo(4,-3); c.lineTo(12,-13); c.stroke(); _cvOval(c,12.5,-13.5,2.6,1.8,'#e2e8f0');
+    }
+    c.restore();
+  }
+  const _icoCache={};
+  function _cvIcon(kind,i,sz){ const key=kind+i; if(_icoCache[key]) return _icoCache[key];
+    const cv=document.createElement('canvas'); cv.width=cv.height=sz*2; const c=cv.getContext('2d');
+    (kind==='skin'?drawSkin:drawFruit)(c,kind==='skin'?i:i,sz,sz,sz*1.7); return _icoCache[key]=cv.toDataURL(); }
+  const _fi=(k,sz)=>`<img src="${_cvIcon('fruit',k,sz||18)}" width="${sz||18}" height="${sz||18}" alt="" style="vertical-align:-4px;">`;
+  const SKINS = [{nm:'Keranjang'},{nm:'Ember'},{nm:'Troli'},{nm:'Mangkuk'}];
   let skin = DB.get('catchSkin',0); if(!(skin>=0 && skin<SKINS.length)) skin=0;
   const best0 = DB.get('gameScores',{})['g-catch']||0;
   el.innerHTML = `
@@ -24977,22 +25042,22 @@ TOOL_RENDERERS['g-catch'] = (el)=>{
     <canvas id="catchCanvas" width="320" height="400" style="width:100%;max-width:320px;display:block;margin:0 auto;border-radius:14px;touch-action:none;"></canvas>
     ${tpHTML()}
     <div id="cfSkins" style="display:flex;gap:6px;justify-content:center;margin:10px 0 0;">
-      ${SKINS.map((s,i)=>`<button class="btn secondary" data-skin="${i}" style="padding:6px 10px;font-size:12px;${i===skin?'outline:2px solid var(--accent);':''}">${s.em} ${s.nm}</button>`).join('')}
+      ${SKINS.map((s,i)=>`<button class="btn secondary" data-skin="${i}" style="padding:6px 10px;font-size:12px;${i===skin?'outline:2px solid var(--accent);':''}"><img src="${_cvIcon('skin',i,22)}" width="22" height="22" alt="" style="vertical-align:-5px;"> ${s.nm}</button>`).join('')}
     </div>
     <button class="btn" id="cfStart" style="margin-top:12px;"><i class=svi-play></i> Mulai</button>
-    <p class="small-note">Geser keranjang kiri-kanan (di mode landscape ada kotak geser, bisa dimatikan). Tangkap buah 🍎🍊🍇 dan 🍍 (+3), hindari bom <i class=svi-bomb></i>. Power-up: <i class=svi-magnet></i> magnet buah, <i class=svi-hourglass></i> buah melambat (6 detik).</p>
+    <p class="small-note">Geser keranjang kiri-kanan (di mode landscape ada kotak geser, bisa dimatikan). Tangkap buah ${_fi('apple')}${_fi('orange')}${_fi('grape')} dan ${_fi('pineapple')} (+3), hindari bom <i class=svi-bomb></i>. Power-up: <i class=svi-magnet></i> magnet buah, <i class=svi-hourglass></i> buah melambat (6 detik).</p>
   `;
   const canvas = document.getElementById('catchCanvas');
   const ctx = canvas.getContext('2d');
   const CW = canvas.width, CH = canvas.height;
   let score=0, lives=3, items=[], paddle={x:120,w:80,h:14}, playing=false, raf=null, lastSpawn=0, magnetUntil=0, slowUntil=0, popups=[];
-  const fruits = ['🍎','🍊','🍇','🍓','🍌'];
+  const fruits = ['apple','orange','grape','strawberry','banana'];
   function spawn(ts){
     const r = Math.random();
     let kind='fruit', emoji=fruits[Math.floor(Math.random()*fruits.length)];
-    if(r<0.2){ kind='bomb'; emoji='💣'; }
-    else if(r<0.27){ kind='golden'; emoji='🍍'; }
-    else if(r<0.32 && ts>magnetUntil && ts>slowUntil){ kind=Math.random()<0.5?'magnet':'slow'; emoji = kind==='magnet'?'🧲':'⏳'; }
+    if(r<0.2){ kind='bomb'; emoji='bomb'; }
+    else if(r<0.27){ kind='golden'; emoji='pineapple'; }
+    else if(r<0.32 && ts>magnetUntil && ts>slowUntil){ kind=Math.random()<0.5?'magnet':'slow'; emoji = kind; }
     items.push({ x:Math.random()*(CW-34)+8, y:-30, vy:Math.min(8.5, 2.2+Math.random()*2.3+score*0.05), emoji, kind, size:26 });
   }
   function bg(){
@@ -25013,7 +25078,7 @@ TOOL_RENDERERS['g-catch'] = (el)=>{
     // keranjang
     ctx.textAlign='center'; ctx.textBaseline='middle';
     ctx.font='46px serif';
-    ctx.fillText(SKINS[skin].em, paddle.x+paddle.w/2, CH-24);
+    drawSkin(ctx,skin,paddle.x+paddle.w/2,CH-24,56);
     if(magnet){ ctx.strokeStyle='rgba(250,204,21,.6)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(paddle.x+paddle.w/2, CH-24, 44+Math.sin(ts/120)*3, 0, Math.PI*2); ctx.stroke(); }
     if(ts - lastSpawn > Math.max(380, 900 - score*8)){ spawn(ts); lastSpawn = ts; }
     const px = paddle.x+paddle.w/2;
@@ -25022,7 +25087,7 @@ TOOL_RENDERERS['g-catch'] = (el)=>{
       it.y += it.vy*(slow?0.5:1);
       if(magnet && it.kind!=='bomb'){ it.x += (px-(it.x+13))*0.07; }
       ctx.font = it.size+'px serif';
-      if(it.kind==='bomb'||it.kind==='magnet'||it.kind==='slow'){ _icDraw(ctx,it.kind==='bomb'?'bomb':it.kind==='magnet'?'magnet':'hourglass',it.x+13-it.size*0.5,it.y-it.size*0.5,it.size,it.kind==='bomb'?'#cbd5e1':it.kind==='magnet'?'#f87171':'#7dd3fc'); } else ctx.fillText(it.emoji, it.x+13, it.y);
+      if(it.kind==='bomb'||it.kind==='magnet'||it.kind==='slow'){ _icDraw(ctx,it.kind==='bomb'?'bomb':it.kind==='magnet'?'magnet':'hourglass',it.x+13-it.size*0.5,it.y-it.size*0.5,it.size,it.kind==='bomb'?'#cbd5e1':it.kind==='magnet'?'#f87171':'#7dd3fc'); } else drawFruit(ctx,it.emoji,it.x+13,it.y,it.size*1.2);
       if(it.y > CH-52 && it.y < CH-10 && it.x+22 > paddle.x && it.x+4 < paddle.x+paddle.w){
         if(it.kind==='bomb'){ lives--; document.getElementById('cfLives').textContent=lives; playSfx('explode',1.0); if(navigator.vibrate) navigator.vibrate(40); addPopup(it.x+13,it.y-10,'−1','#ff8a8a'); }
         else if(it.kind==='magnet'){ magnetUntil=ts+6000; playSfx('chime',1.2); addPopup(it.x+13,it.y-10,'Magnet!','#fde047'); }
@@ -25078,7 +25143,7 @@ TOOL_RENDERERS['g-catch'] = (el)=>{
       const nx = Math.max(0, Math.min(CW-paddle.w, c-paddle.w/2));
       if(nx===paddle.x) return;
       paddle.x = nx;
-      if(!playing){ bg(); ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='46px serif'; ctx.fillText(SKINS[skin].em, paddle.x+paddle.w/2, CH-24); }
+      if(!playing){ bg(); ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='46px serif'; drawSkin(ctx,skin,paddle.x+paddle.w/2,CH-24,56); }
     }
   });
   canvas.addEventListener('mousemove', e=>{ if(!tp.isOn()) movePaddle(e.clientX); });
@@ -25087,7 +25152,7 @@ TOOL_RENDERERS['g-catch'] = (el)=>{
   el.querySelectorAll('[data-skin]').forEach(b=>b.onclick=()=>{
     skin = parseInt(b.dataset.skin); DB.set('catchSkin',skin);
     el.querySelectorAll('[data-skin]').forEach(x=>x.style.outline = (x===b)?'2px solid var(--accent)':'');
-    if(!playing){ bg(); ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='46px serif'; ctx.fillText(SKINS[skin].em, paddle.x+paddle.w/2, CH-24); }
+    if(!playing){ bg(); ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='46px serif'; drawSkin(ctx,skin,paddle.x+paddle.w/2,CH-24,56); }
   });
   document.getElementById('cfStart').onclick = ()=>{
     score=0; lives=3; items=[]; popups=[]; playing=true; lastSpawn=0; magnetUntil=0; slowUntil=0; tp.sync();
@@ -25097,7 +25162,7 @@ TOOL_RENDERERS['g-catch'] = (el)=>{
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(loop);
   };
-  bg(); ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='46px serif'; ctx.fillText(SKINS[skin].em, paddle.x+paddle.w/2, CH-24);
+  bg(); ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='46px serif'; drawSkin(ctx,skin,paddle.x+paddle.w/2,CH-24,56);
 };
 
 /* -- Terbang Seru (flappy-style) v2 -- */
@@ -25847,7 +25912,7 @@ TOOL_RENDERERS['g-tetris'] = (el)=>{
     const trayEl = document.getElementById('bbTray');
     if(!trayEl) return;
     trayEl.innerHTML = tray.map((p,idx)=>{
-      if(p.used) return `<div style="display:flex;flex-direction:column;align-items:center;gap:5px;"><div class="bb-piece-slot" data-idx="${idx}" style="width:74px;height:74px;"></div><div style="width:22px;height:22px;"></div></div>`;
+      if(p.used) return `<div style="display:flex;flex-direction:column;align-items:center;gap:5px;"><div class="bb-piece-slot" data-idx="${idx}" style="width:74px;height:74px;"></div><div style="width:64px;height:30px;"></div></div>`;
       const fit = bestFitRotation(p.cells);
       if(fit) p.cells = fit; // auto-orientasi ke rotasi yang muat, biar konsisten sama logika checkGameOver
       const placeable = !!fit;
@@ -25859,7 +25924,7 @@ TOOL_RENDERERS['g-tetris'] = (el)=>{
         <div class="bb-piece-slot ${placeable?'':'bb-piece-disabled'}" data-idx="${idx}" style="width:74px;height:74px;display:flex;align-items:center;justify-content:center;">
           <div class="bb-piece" data-idx="${idx}" data-placeable="${placeable?'1':'0'}" style="position:relative;width:${maxC*cellPx}px;height:${maxR*cellPx}px;touch-action:none;opacity:${placeable?'1':'.45'};">${cellsHtml}</div>
         </div>
-        <button class="bb-rotate-btn" data-idx="${idx}" style="width:22px;height:22px;border-radius:50%;border:none;background:var(--surface3);color:var(--text2,#888);font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0;">⟳</button>
+        <button class="bb-rotate-btn" data-idx="${idx}" aria-label="Putar balok"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3.5V8h-4.5"/></svg><span>Putar</span></button>
       </div>`;
     }).join('');
     [...trayEl.querySelectorAll('.bb-piece')].forEach(pieceEl=>{
@@ -30667,6 +30732,24 @@ html body.liquid #bnx .bx2-lp{background:radial-gradient(90% 40% at 0% 0%,color-
   -webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);}
 html body.liquid.light #bnx .bx2-lp{background:radial-gradient(90% 40% at 0% 0%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 70%),rgba(255,255,255,.35);}
 html body.liquid #bnxDim{background:rgba(5,5,20,.18);}
+
+/* ===== Block Puzzle: tombol putar lebih jelas ===== */
+.bb-rotate-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:30px;min-width:64px;padding:0 12px;border-radius:999px;font:inherit;font-size:12px;font-weight:800;
+  color:var(--on-accent,#fff);border:1px solid color-mix(in srgb,var(--accent) 60%,transparent);cursor:pointer;
+  background:linear-gradient(135deg,var(--accent),var(--accent-end,var(--accent)));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 6px 14px -8px var(--accent);-webkit-tap-highlight-color:transparent;transition:transform .15s;}
+.bb-rotate-btn:active{transform:scale(.92);}
+.bb-rotate-btn svg{transition:transform .3s;}
+.bb-rotate-btn:active svg{transform:rotate(90deg);}
+/* ===== Pemilih Musik Latar: animasi buka & tutup ===== */
+#musicPicker{animation:mpFade .28s ease both;}
+#musicPicker>div{animation:mpUp .42s cubic-bezier(.32,.72,0,1) both;}
+#musicPicker.closing{animation:mpFadeOut .3s ease forwards;pointer-events:none;}
+#musicPicker.closing>div{animation:mpDown .3s cubic-bezier(.4,0,.2,1) forwards;}
+@keyframes mpFade{from{opacity:0}to{opacity:1}}
+@keyframes mpFadeOut{from{opacity:1}to{opacity:0}}
+@keyframes mpUp{from{transform:translateY(100%)}to{transform:none}}
+@keyframes mpDown{from{transform:none}to{transform:translateY(100%)}}
+@media (prefers-reduced-motion:reduce){#musicPicker,#musicPicker>div,#musicPicker.closing,#musicPicker.closing>div{animation-duration:.01s;}}
 </style>
 
 
