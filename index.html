@@ -30501,6 +30501,138 @@ html body :is(.bx2-ps,.menu-search,.tb-search,.dlx-field,.aif-box,.lc-search-wra
   #menuDrawer,#menuDrawer>*,#menuOverlay,.bx2-lp{transition-duration:.01s!important;transition-delay:0s!important;}
 }
 </style>
+<style id="liquidMenuCss">
+/* ===== LIQUID untuk: drawer menu, Papan Skor, Hubungi Admin, Admin Panel, Informasi Update, Chat/Pesan, Musik Latar ===== */
+/* Variabel kaca untuk elemen yang berada di luar #content */
+body.liquid :is(#menuDrawer,.iu-page,.chat-page,#musicPicker){--surface:rgba(255,255,255,.075);--surface2:rgba(255,255,255,.11);--surface3:rgba(255,255,255,.17);--border:rgba(255,255,255,.2);
+  --lq-hi:inset 0 1px 1px rgba(255,255,255,.42),inset 0 -10px 16px -12px rgba(255,255,255,.2);}
+body.liquid.light :is(#menuDrawer,.iu-page,.chat-page,#musicPicker){--surface:rgba(255,255,255,.4);--surface2:rgba(255,255,255,.55);--surface3:rgba(255,255,255,.75);--border:rgba(255,255,255,.95);
+  --lq-hi:inset 0 1px 1px #fff,inset 0 -10px 16px -12px rgba(255,255,255,.9);}
+
+/* latar halaman penuh = cairan warna aksen */
+body.liquid :is(.iu-page,.chat-page){
+  background:radial-gradient(75vmax 65vmax at -12% -8%,color-mix(in srgb,var(--accent) 52%,transparent),transparent 70%),
+    radial-gradient(75vmax 65vmax at 112% 48%,color-mix(in srgb,var(--accent-end,var(--accent2)) 46%,transparent),transparent 70%),
+    radial-gradient(75vmax 65vmax at -5% 112%,color-mix(in srgb,var(--accent2) 46%,transparent),transparent 70%),var(--bg);}
+body.liquid.light :is(.iu-page,.chat-page){background-color:#e9eefc;
+  background-image:radial-gradient(75vmax 65vmax at -12% -8%,color-mix(in srgb,var(--accent) 55%,transparent),transparent 70%),
+    radial-gradient(75vmax 65vmax at 112% 48%,color-mix(in srgb,var(--accent-end,var(--accent2)) 50%,transparent),transparent 70%),
+    radial-gradient(75vmax 65vmax at -5% 112%,color-mix(in srgb,var(--accent2) 50%,transparent),transparent 70%);}
+body.liquid .cp-bg:not(.has-img){background:transparent;}
+
+/* ---------- DRAWER MENU ---------- */
+body.liquid #menuDrawer{
+  background:radial-gradient(120% 45% at 0% 0%,color-mix(in srgb,var(--accent) 30%,transparent),transparent 70%),
+    radial-gradient(120% 45% at 100% 100%,color-mix(in srgb,var(--accent2) 26%,transparent),transparent 70%),
+    linear-gradient(165deg,rgba(255,255,255,.16),rgba(255,255,255,.03) 40%),color-mix(in srgb,var(--bg) 55%,transparent);
+  -webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);
+  border-right:1px solid rgba(255,255,255,.24);}
+body.liquid.light #menuDrawer{background:radial-gradient(120% 45% at 0% 0%,color-mix(in srgb,var(--accent) 28%,transparent),transparent 70%),
+    radial-gradient(120% 45% at 100% 100%,color-mix(in srgb,var(--accent2) 24%,transparent),transparent 70%),
+    linear-gradient(165deg,rgba(255,255,255,.85),rgba(255,255,255,.4)),rgba(233,238,252,.5);border-right-color:#fff;}
+body.liquid #menuOverlay.show{-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);}
+
+body.liquid #menuDrawer :is(.mq-item,.menu-group,.menu-search,.md-close){
+  background-image:linear-gradient(150deg,rgba(255,255,255,.2),rgba(255,255,255,.03) 55%);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);}
+body.liquid #menuDrawer .mq-item{
+  background-color:color-mix(in srgb,var(--mq1) 15%,rgba(255,255,255,.05));
+  border:1px solid rgba(255,255,255,.3);border-radius:18px;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.5),inset 0 -9px 14px -10px color-mix(in srgb,var(--mq1) 70%,transparent),0 8px 18px -12px rgba(0,0,0,.55);
+  transition:transform .28s cubic-bezier(.34,1.56,.64,1),box-shadow .2s;}
+body.liquid #menuDrawer .mq-item:active{transform:scale(.94);}
+body.liquid.light #menuDrawer .mq-item{background-color:color-mix(in srgb,var(--mq1) 14%,rgba(255,255,255,.6));border-color:#fff;
+  box-shadow:inset 0 1px 1px #fff,inset 0 -9px 14px -10px color-mix(in srgb,var(--mq1) 50%,transparent),0 8px 18px -12px rgba(40,50,110,.35);}
+body.liquid #menuDrawer .mq-ic{position:relative;overflow:hidden;border-radius:50%;
+  box-shadow:inset 0 2px 2px rgba(255,255,255,.65),inset 0 -5px 9px rgba(0,0,0,.2),0 6px 14px -5px var(--mq1);}
+body.liquid #menuDrawer .mq-ic::before{content:"";position:absolute;left:14%;right:14%;top:5%;height:42%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none;}
+body.liquid #menuDrawer .mq-ic svg{position:relative;}
+
+body.liquid #menuDrawer :is(.menu-search,.md-close){border:1px solid rgba(255,255,255,.26);box-shadow:var(--lq-hi);background-color:rgba(255,255,255,.07);}
+body.liquid #menuDrawer .menu-search{border-radius:999px;padding:0 14px;}
+body.liquid #menuDrawer .md-close{border-radius:50%;}
+body.liquid #menuDrawer .menu-group{border:1px solid rgba(255,255,255,.22);border-radius:18px;background-color:rgba(255,255,255,.06);box-shadow:var(--lq-hi),0 8px 18px -14px rgba(0,0,0,.5);overflow:hidden;}
+body.liquid #menuDrawer .menu-group.open{background-color:color-mix(in srgb,var(--accent) 10%,rgba(255,255,255,.07));border-color:color-mix(in srgb,var(--accent) 40%,rgba(255,255,255,.25));}
+body.liquid #menuDrawer .mc-ic{position:relative;border-radius:50%;box-shadow:inset 0 2px 2px rgba(255,255,255,.5),inset 0 -4px 8px rgba(0,0,0,.22),0 5px 12px -6px rgba(0,0,0,.6);}
+body.liquid #menuDrawer .mc-ct{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);border-radius:999px;}
+body.liquid #menuDrawer :is(.menu-group .menu-item,#menuSearchResults .menu-item):active{background:rgba(255,255,255,.16);}
+body.liquid #menuDrawer .mg-body .menu-item{border-radius:12px;}
+body.liquid.light #menuDrawer :is(.menu-search,.md-close,.menu-group){border-color:#fff;background-color:rgba(255,255,255,.45);}
+body.liquid.light #menuDrawer .mc-ct{background:rgba(255,255,255,.7);border-color:#fff;}
+
+/* ---------- PAPAN SKOR, HUBUNGI ADMIN, ADMIN PANEL ---------- */
+body.liquid #content :is(.nx-stat,.nx-row,.nx-contact,.nx-topic,.nx-act,.nx-info,.nx-empty){
+  background-image:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.02) 55%);
+  border-color:rgba(255,255,255,.22);box-shadow:inset 0 1px 1px rgba(255,255,255,.38),inset 0 -10px 16px -12px rgba(255,255,255,.18),0 10px 22px -16px rgba(0,0,0,.55);
+  -webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);}
+body.liquid #content :is(.nx-row,.nx-topic,.nx-act,.nx-stat){border-radius:20px;}
+body.liquid #content .nx-empty{border-style:dashed;}
+body.liquid #content .nx-row{transition:transform .28s cubic-bezier(.34,1.56,.64,1);}
+body.liquid #content .nx-row:active{transform:scale(.95);}
+body.liquid #content .nx-contact-top{background:linear-gradient(165deg,color-mix(in srgb,var(--accent) 32%,transparent),transparent 85%);}
+body.liquid #content :is(.nx-head-ic,.nx-topic-ic,.nx-act-ic,.nx-info-ic,.nx-contact-av){box-shadow:inset 0 2px 2px rgba(255,255,255,.6),inset 0 -5px 9px rgba(0,0,0,.2),0 8px 18px -8px rgba(0,0,0,.5);}
+body.liquid #content :is(.nx-head-ic,.nx-topic-ic,.nx-act-ic,.nx-info-ic){border-radius:50%;}
+body.liquid #content .nx-hero{box-shadow:inset 0 2px 2px rgba(255,255,255,.5),inset 0 -14px 22px -14px rgba(255,255,255,.3),0 16px 30px -16px #f59e0b;border:1px solid rgba(255,255,255,.35);}
+body.liquid #content .nx-wa{border-radius:999px;box-shadow:inset 0 2px 1px rgba(255,255,255,.5),inset 0 -4px 10px rgba(255,255,255,.2),0 10px 22px -10px #16a085;}
+body.liquid.light #content :is(.nx-stat,.nx-row,.nx-contact,.nx-topic,.nx-act,.nx-info,.nx-empty){border-color:#fff;
+  background-image:linear-gradient(160deg,rgba(255,255,255,.75),rgba(255,255,255,.1));box-shadow:inset 0 1px 1px #fff,0 10px 22px -14px rgba(40,50,110,.35);}
+
+/* ---------- INFORMASI UPDATE ---------- */
+body.liquid .iu-page{--iu-bg:transparent;--iu-card:rgba(255,255,255,.09);--iu-field:rgba(255,255,255,.12);--iu-line:rgba(255,255,255,.2);}
+body.liquid.light .iu-page{--iu-bg:transparent;--iu-card:rgba(255,255,255,.55);--iu-field:rgba(255,255,255,.75);--iu-line:rgba(255,255,255,.95);}
+body.liquid .iu-top{background:rgba(255,255,255,.06);-webkit-backdrop-filter:blur(20px) saturate(1.7);backdrop-filter:blur(20px) saturate(1.7);box-shadow:inset 0 -1px 0 rgba(255,255,255,.12);}
+body.liquid.light .iu-top{background:rgba(255,255,255,.5);}
+body.liquid :is(.iu-card,.iu-panel,.iu-empty,.iu-lk){background-image:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.02) 55%);
+  box-shadow:var(--lq-hi,inset 0 1px 1px rgba(255,255,255,.4)),0 10px 22px -16px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);}
+body.liquid :is(.iu-card,.iu-panel,.iu-empty){border-radius:20px;}
+body.liquid .iu-card.new{background-image:linear-gradient(150deg,color-mix(in srgb,var(--accent) 24%,transparent),rgba(255,255,255,.02) 65%);}
+body.liquid.light :is(.iu-card,.iu-panel,.iu-empty,.iu-lk){background-image:linear-gradient(160deg,rgba(255,255,255,.75),rgba(255,255,255,.1));}
+body.liquid .iu-day::before{background:var(--bg);}
+body.liquid :is(.iu-back,.iu-ibtn,.iu-lk-btn:not(.pri)){border-color:rgba(255,255,255,.26);box-shadow:inset 0 1px 1px rgba(255,255,255,.4);}
+body.liquid .iu-back{border-radius:50%;}
+body.liquid :is(.iu-top-ic,.iu-panel-ic,.iu-lk-ic,.iu-av){box-shadow:inset 0 2px 2px rgba(255,255,255,.55),inset 0 -4px 8px rgba(0,0,0,.2),0 6px 14px -6px var(--accent);}
+body.liquid :is(.iu-btn,.iu-ibtn.pri,.iu-lk-btn.pri){box-shadow:inset 0 2px 1px rgba(255,255,255,.45),inset 0 -3px 8px rgba(255,255,255,.18),0 8px 20px -10px var(--accent);}
+body.liquid .iu-btn{border-radius:999px;}
+
+/* ---------- CHAT / PESAN ---------- */
+body.liquid :is(.cp-head,.cp-input,.cp-reply){background:rgba(255,255,255,.07);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);}
+body.liquid .cp-head{box-shadow:inset 0 -1px 0 rgba(255,255,255,.14);}
+body.liquid .cp-input{box-shadow:inset 0 1px 0 rgba(255,255,255,.16);}
+body.liquid.light :is(.cp-head,.cp-input,.cp-reply){background:rgba(255,255,255,.5);}
+body.liquid :is(.cp-back,.cp-more){box-shadow:var(--lq-hi);}
+body.liquid .cp-ava{box-shadow:inset 0 2px 2px rgba(255,255,255,.5),0 4px 10px -4px var(--accent);}
+body.liquid .cp-row.them .cp-bubble{background-image:linear-gradient(150deg,rgba(255,255,255,.2),rgba(255,255,255,.03) 60%);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.4),0 6px 14px -10px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);}
+body.liquid .cp-row.me .cp-bubble{box-shadow:inset 0 2px 1px rgba(255,255,255,.4),inset 0 -5px 10px rgba(255,255,255,.15),0 8px 18px -10px var(--accent);}
+body.liquid .cp-input textarea{border-radius:999px;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.26);box-shadow:inset 0 1px 1px rgba(255,255,255,.2);}
+body.liquid.light .cp-input textarea{background:rgba(255,255,255,.7);border-color:#fff;}
+body.liquid .cp-input button{box-shadow:inset 0 2px 1px rgba(255,255,255,.5),inset 0 -3px 8px rgba(255,255,255,.2),0 8px 18px -8px var(--accent);}
+body.liquid :is(.cp-day span,.cp-rxp){-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);}
+body.liquid .cp-sheet{background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.04) 50%),color-mix(in srgb,var(--bg) 60%,transparent);
+  -webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);border:1px solid rgba(255,255,255,.24);border-bottom:0;box-shadow:inset 0 1px 1px rgba(255,255,255,.4);}
+body.liquid.light .cp-sheet{background:linear-gradient(160deg,rgba(255,255,255,.9),rgba(255,255,255,.55)),rgba(233,238,252,.6);border-color:#fff;}
+body.liquid .cp-react-bar{box-shadow:var(--lq-hi);}
+body.liquid .ib-list .li-row{background-image:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.02) 55%);border-radius:18px;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.38),0 8px 18px -14px rgba(0,0,0,.5);}
+body.liquid .ib-list .li-row:active{transform:scale(.96);}
+body.liquid.light .ib-list .li-row{background-image:linear-gradient(160deg,rgba(255,255,255,.75),rgba(255,255,255,.1));}
+
+/* ---------- MUSIK LATAR (pemilih lagu) ---------- */
+body.liquid #musicPicker{-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);background:rgba(6,8,22,.4)!important;}
+body.liquid #musicPicker>div{background:radial-gradient(100% 40% at 0% 0%,color-mix(in srgb,var(--accent) 28%,transparent),transparent 70%),
+    linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.04) 50%),color-mix(in srgb,var(--bg) 60%,transparent)!important;
+  -webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);border:1px solid rgba(255,255,255,.26);border-bottom:0;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.45),0 -20px 50px -24px rgba(0,0,0,.6);border-radius:26px 26px 0 0!important;}
+body.liquid.light #musicPicker>div{background:radial-gradient(100% 40% at 0% 0%,color-mix(in srgb,var(--accent) 24%,transparent),transparent 70%),
+    linear-gradient(160deg,rgba(255,255,255,.9),rgba(255,255,255,.55)),rgba(233,238,252,.6)!important;border-color:#fff;}
+body.liquid #musicPicker .menu-item{background-image:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.02) 55%);border-radius:18px!important;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.35);transition:transform .28s cubic-bezier(.34,1.56,.64,1);}
+body.liquid #musicPicker .menu-item:active{transform:scale(.96);}
+body.liquid #musicPicker .menu-item[style*="dashed"]{background-color:color-mix(in srgb,var(--accent) 12%,transparent);}
+body.liquid #musicPicker .icon-btn{border-radius:50%;box-shadow:var(--lq-hi);}
+body.liquid.light #musicPicker .menu-item{background-image:linear-gradient(160deg,rgba(255,255,255,.75),rgba(255,255,255,.1));}
+</style>
+
 
 <script id="lbFitJs">
 (function(){
