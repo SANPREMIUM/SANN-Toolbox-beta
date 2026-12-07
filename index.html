@@ -11664,7 +11664,7 @@ CAT_RENDERERS['horror'] = function(c){
   const cnt = id=> (Array.isArray(H[id]) ? H[id].length : 0);
   const rd = id=> Math.min(cnt(id), readArr.filter(k=> String(k).startsWith(id+'|')).length);
 
-  const SP = [['#5b1a1a','#d4a94f',172],['#1f2a44','#a9bde0',150],['#33204a','#cdb0ee',178],['#1f3a2a','#a6d9b0',158]];
+  const SP = [['#5b1a1a','#d4a94f',206],['#1f2a44','#a9bde0',190],['#33204a','#cdb0ee',212],['#1f3a2a','#a6d9b0',198]];
   const SHORT = {'creepypasta':'Creepypasta','misteri':'Cerita Misteri','urban-legend':'Urban Legend','tempat-misterius':'Tempat Misterius'};
   const spine = (t,i)=>{
     const s = SP[i % SP.length], n = cnt(t.id), r = rd(t.id);
@@ -11703,8 +11703,8 @@ CAT_RENDERERS['horror'] = function(c){
       .dk-sp:active{transform:translateY(-6px);}
       .dk-si{width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:17px;margin-top:4px;}
       .dk-si .icon-img{width:100%;height:100%;object-fit:contain;}
-      .dk-st{flex:1;writing-mode:vertical-rl;font-family:var(--font-display);font-size:12px;font-weight:800;letter-spacing:.8px;color:var(--ac);white-space:nowrap;text-align:center;}
-      .dk-sn{font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.45);color:var(--bone);}
+      .dk-st{flex:1 1 0;min-height:0;max-height:100%;overflow:hidden;text-overflow:ellipsis;writing-mode:vertical-rl;font-family:var(--font-display);font-size:11.5px;font-weight:800;letter-spacing:.4px;color:var(--ac);white-space:nowrap;text-align:start;margin-top:2px;}
+      .dk-sn{flex:none;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.45);color:var(--bone);}
       .dk-star{position:absolute;top:14px;right:3px;font-size:12px;color:#fff;opacity:.35;line-height:1;padding:2px;z-index:2;}
       .dk-star.on{opacity:1;color:#f2c94c;}
       .dk-door{position:relative;display:flex;align-items:center;gap:16px;padding:18px 16px 0;border-radius:20px;overflow:hidden;cursor:pointer;color:var(--bone);
@@ -30631,6 +30631,42 @@ body.liquid #musicPicker .menu-item:active{transform:scale(.96);}
 body.liquid #musicPicker .menu-item[style*="dashed"]{background-color:color-mix(in srgb,var(--accent) 12%,transparent);}
 body.liquid #musicPicker .icon-btn{border-radius:50%;box-shadow:var(--lq-hi);}
 body.liquid.light #musicPicker .menu-item{background-image:linear-gradient(160deg,rgba(255,255,255,.75),rgba(255,255,255,.1));}
+
+/* ===== LIQUID (lanjutan): halaman game, bagian atas, bottom bar ===== */
+/* --- Halaman game ikut liquid: latar cairan tampil (animasinya dimatikan agar game tetap ringan) --- */
+html body.liquid[data-game="1"]:not(.custom-bg) #liquidBg{display:block;}
+html body.liquid[data-game="1"] #liquidBg i{animation:none;}
+body.liquid[data-game="1"] #content{--surface:rgba(255,255,255,.075);--surface2:rgba(255,255,255,.11);--surface3:rgba(255,255,255,.17);--border:rgba(255,255,255,.2);}
+body.liquid.light[data-game="1"] #content{--surface:rgba(255,255,255,.28);--surface2:rgba(255,255,255,.42);--surface3:rgba(255,255,255,.62);--border:rgba(255,255,255,.85);}
+body.liquid[data-game="1"] #content :is(.btn.secondary,.btn.ghost,.small-note,.embed-game-actions .btn,.stat,.chip,.input,input,select,textarea){-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);}
+body.liquid[data-game="1"] #content :is(.embed-game-wrap,.embed-game-frame){border-radius:20px;overflow:hidden;box-shadow:inset 0 1px 1px rgba(255,255,255,.3),0 14px 30px -16px rgba(0,0,0,.6);}
+
+/* --- Bagian atas (topbar) transparan, tanpa pita hitam --- */
+html body.liquid #topbar{background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
+html body.liquid #topbar :is(#musicBtn,.icon-btn[onclick="openMenu()"]){
+  background:linear-gradient(150deg,rgba(255,255,255,.22),rgba(255,255,255,.04) 60%),rgba(255,255,255,.06)!important;
+  border:1px solid rgba(255,255,255,.3)!important;-webkit-backdrop-filter:blur(12px) saturate(1.6);backdrop-filter:blur(12px) saturate(1.6);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.5),inset 0 -6px 10px -6px rgba(255,255,255,.25),0 6px 16px -10px rgba(0,0,0,.5)!important;border-radius:50%;}
+html body.liquid.light #topbar :is(#musicBtn,.icon-btn[onclick="openMenu()"]){background:linear-gradient(150deg,rgba(255,255,255,.85),rgba(255,255,255,.3))!important;border-color:#fff!important;}
+
+/* --- Bottom bar (klasik, Pulau, Pil geser, Launchpad, Orbit, dll) = kaca transparan --- */
+body.liquid :is(#bnx,#bottomnav){--surface:rgba(255,255,255,.07);--surface2:rgba(255,255,255,.11);--surface3:rgba(255,255,255,.17);--border:rgba(255,255,255,.24);}
+body.liquid.light :is(#bnx,#bottomnav){--surface:rgba(255,255,255,.45);--surface2:rgba(255,255,255,.6);--surface3:rgba(255,255,255,.8);--border:rgba(255,255,255,.95);}
+html body.liquid :is(#bottomnav,#bnx :is(.bx-gb,.bx-cp,.bx-isc,.bx2-ri,.bx2-wi,.bx2-pill,.bx2-pal,.bx2-ps,.bx2-lg button,.bxw button,.bx-isl,[class*="card"],[class*="bar"],[class*="panel"],[class*="dock"])):not(.bx-act):not(.on):not(.act):not(.bx2-bl):not(.bx2-fb):not(.bx2-fb3):not(.bx-skd){
+  background:linear-gradient(150deg,rgba(255,255,255,.22),rgba(255,255,255,.02) 55%),rgba(255,255,255,.03)!important;
+  border:1px solid rgba(255,255,255,.3)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(1.7);backdrop-filter:blur(16px) saturate(1.7);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.45),inset 0 -8px 14px -10px rgba(255,255,255,.28),0 8px 20px -14px rgba(0,0,0,.45)!important;}
+html body.liquid.light :is(#bottomnav,#bnx :is(.bx-gb,.bx-cp,.bx-isc,.bx2-ri,.bx2-wi,.bx2-pill,.bx2-pal,.bx2-ps,.bx2-lg button,.bxw button,.bx-isl)):not(.bx-act):not(.on):not(.act):not(.bx2-bl):not(.bx2-fb):not(.bx2-fb3){
+  background:linear-gradient(160deg,rgba(255,255,255,.8),rgba(255,255,255,.2))!important;border-color:#fff!important;
+  box-shadow:inset 0 1px 1px #fff,0 8px 20px -14px rgba(40,50,110,.4)!important;}
+/* pil geser: bagian dalam tidak punya latar sendiri, hanya penanda aktif yang berwarna */
+html body.liquid #bnx .bx2-pli button:not(.on){background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;}
+/* Launchpad: seluruh layar jadi kaca bening, bukan latar gelap */
+html body.liquid #bnx .bx2-lp{background:radial-gradient(90% 40% at 0% 0%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 70%),rgba(255,255,255,.04);
+  -webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);}
+html body.liquid.light #bnx .bx2-lp{background:radial-gradient(90% 40% at 0% 0%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 70%),rgba(255,255,255,.35);}
+html body.liquid #bnxDim{background:rgba(5,5,20,.18);}
 </style>
 
 
