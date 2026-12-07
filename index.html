@@ -12688,7 +12688,7 @@ function openMenu(){
   window._menuOpenTok = (window._menuOpenTok||0)+1; const _tok = window._menuOpenTok;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     if(_tok !== window._menuOpenTok || window._menuWantClose) return;
-    d.classList.add('show');
+    d.classList.add('show'); document.body.classList.add('menu-open');
     document.getElementById('menuOverlay').classList.add('show');
   }));
   window._menuWantClose = false;
@@ -12717,7 +12717,7 @@ function menuSearch(q){
 function closeMenu(){
   window._menuWantClose = true; window._menuOpenTok = (window._menuOpenTok||0)+1;
   sannLayer.done('menu');
-  document.getElementById('menuDrawer').classList.remove('show');
+  document.getElementById('menuDrawer').classList.remove('show'); document.body.classList.remove('menu-open');
   document.getElementById('menuOverlay').classList.remove('show');
 }
 
@@ -30750,6 +30750,11 @@ html body.liquid #bnxDim{background:rgba(5,5,20,.18);}
 @keyframes mpUp{from{transform:translateY(100%)}to{transform:none}}
 @keyframes mpDown{from{transform:none}to{transform:translateY(100%)}}
 @media (prefers-reduced-motion:reduce){#musicPicker,#musicPicker>div,#musicPicker.closing,#musicPicker.closing>div{animation-duration:.01s;}}
+
+/* Drawer terbuka: seluruh bottom bar (semua model) ikut tersembunyi dengan halus */
+#bnx,#bottomnav{transition:opacity .3s ease,translate .35s cubic-bezier(.32,.72,0,1),visibility 0s;}
+body.menu-open :is(#bnx,#bottomnav){opacity:0;translate:0 40px;visibility:hidden;pointer-events:none!important;transition:opacity .25s ease,translate .3s cubic-bezier(.4,0,.2,1),visibility 0s linear .3s;}
+body.menu-open #bnx *{pointer-events:none!important;}
 </style>
 
 
