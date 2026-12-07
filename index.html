@@ -30763,6 +30763,13 @@ html body #topbar{position:relative!important;top:auto!important;}
   html body #app{align-self:flex-start;}
   html body #content{overflow-y:visible;}
 }
+/* Teks placeholder "Cari tools..." di menu samping: kontras ikut mode.
+   Gelap / Liquid gelap -> terang. Terang / Liquid terang -> gelap (body.light menang atas body.liquid). */
+html body #menuDrawer .menu-search input::placeholder{color:var(--muted);opacity:1;}
+html body.liquid #menuDrawer .menu-search input{color:#fff!important;}
+html body.liquid #menuDrawer .menu-search input::placeholder{color:rgba(255,255,255,.62)!important;opacity:1;}
+html body.light #menuDrawer .menu-search input{color:#14182a!important;}
+html body.light #menuDrawer .menu-search input::placeholder{color:rgba(20,24,40,.55)!important;opacity:1;}
 </style>
 
 
