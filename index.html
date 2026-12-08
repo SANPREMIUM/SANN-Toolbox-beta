@@ -4355,7 +4355,7 @@ _bootStage('Menyiapkan tema…', 15);
   }, 20000);
 })();
 /* Diagnosa: versi build + status kalau boot macet >7 detik (screenshot ini kalau masih mentok) */
-window._SANN_BUILD='b14-20261208';
+window._SANN_BUILD='b15-20261208';
 setTimeout(function(){
   try{
     var el=document.getElementById('bootSplash'); if(!el||el.dataset.hidden) return;
@@ -8897,7 +8897,8 @@ function hcfInit(){
 }
 
 /* ikon SVG buatan sendiri untuk Acak & Lanjutkan (tanpa emoji / file gambar) */
-function _svgAcak(pad){ return `<svg class="pl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;display:block${pad?';padding:'+pad+';box-sizing:border-box':''}"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.1" fill="currentColor" stroke="none"/></svg>`; }
+/* ikon tombol Acak: pakai ./icon/acak.png, kalau filenya tidak ada tetap gambar dadu */
+function _svgAcak(pad){ return icoImg('acak', `<svg class="pl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;display:block${pad?';padding:'+pad+';box-sizing:border-box':''}"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.1" fill="currentColor" stroke="none"/></svg>`); }
 function _svgPlay(pad){ return `<svg class="pl" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" style="width:100%;height:100%;display:block${pad?';padding:'+pad+';box-sizing:border-box':''}"><path d="M8 5.5v13l10.5-6.5z"/></svg>`; }
 /* ---- Gaya Beranda baru: Pixel Arcade, Metro, Kokpit, Bioskop ---- */
 function _swHint(){ return DB.get('swhSeen',0) ? '' : '<span class="swh">Geser <i>›</i></span>'; }
