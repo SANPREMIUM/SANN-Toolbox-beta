@@ -3046,7 +3046,7 @@ html body[data-page="profil"] .np-top{display:flex;justify-content:space-between
 .np-pc{position:relative;overflow:hidden;border-radius:26px;color:#fff;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 45%,#1a1048),color-mix(in srgb,var(--accent-end) 80%,#3a1070) 60%,var(--accent-end));box-shadow:0 18px 40px -18px var(--accent-end)}
 .np-bn{position:relative;height:118px}
 .np-bn::before{content:'';position:absolute;inset:0;background:var(--cv);-webkit-mask-image:linear-gradient(#000 0%,#000 40%,rgba(0,0,0,.55) 70%,transparent 100%);mask-image:linear-gradient(#000 0%,#000 40%,rgba(0,0,0,.55) 70%,transparent 100%)}
-.np-tag{position:absolute;left:16px;top:14px;font-size:10.5px;font-weight:800;letter-spacing:.14em;opacity:.95;text-shadow:0 1px 4px rgba(0,0,0,.4)}
+.np-tag{position:absolute;left:16px;top:14px;right:62px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10.5px;font-weight:800;letter-spacing:.14em;opacity:.95;text-shadow:0 1px 4px rgba(0,0,0,.4)}
 .np-gear{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:12px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.28);color:#fff;display:flex;align-items:center;justify-content:center;z-index:2;cursor:pointer;padding:0}
 .np-pb{padding:0 18px 18px}
 .np-m{display:flex;gap:14px;align-items:flex-end;margin-top:-52px;position:relative;z-index:1}
@@ -8377,17 +8377,6 @@ const CATS = [
    {id:'usage-stats', em:'📊', nm:'Statistik Pemakaian', desc:'Lihat tools & game apa yang paling sering kamu buka'},
    {id:'about', em:'ℹ️', nm:'Tentang Aplikasi', desc:'Info aplikasi, pembuat, tanggal dibuat, dan fungsi tools'},
  ]},
- {id:'tampilan', em:'🎨', nm:'Customization', desc:'Tema, warna, tampilan', tools:[
-   {id:'set-tema', em:'🌙', nm:'Mode Gelap/Terang', desc:'Ganti tampilan gelap atau terang'},
-   {id:'set-warna', em:'🎨', nm:'Warna Aksen', desc:'Pilih warna aksen sesuai selera'},
-   {id:'set-background', em:'🖼️', nm:'Ganti Background', desc:'Pilih background gradasi atau upload gambar sendiri'},
-   {id:'set-tema-siap', em:'🎭', nm:'Tema Siap Pakai', desc:'Satu ketukan ganti warna aksen + background: Neon, Sakura, Samudra, dll'},
-   {id:'set-font', em:'🔤', nm:'Ganti Font', desc:'Ubah gaya huruf di seluruh aplikasi'},
-   {id:'set-loading', em:'⏳', nm:'Ganti Animasi Loading', desc:'Pilih gaya animasi saat aplikasi dibuka: Tangga, Terminal Boot, Domino, Orbit Tools, Neon SANN, Bima Sakti, Kubus Energi, Gerbang Warp, dll'},
-   {id:'set-bottombar', em:'📱', nm:'Gaya Bottom Bar', desc:'Pilih gaya bar navigasi bawah: Pill Geser, Roda Putar, Launchpad, Dua Jempol, Palet Cari, Orb, Pulau, dll'},
-   {id:'set-beranda', em:'🏠', nm:'Gaya Beranda', desc:'Ganti susunan Beranda: Klasik, Dasbor, Orbit, Aurora Kaca, Cover Flow, Pixel Arcade, Metro, Kokpit, Bioskop, Jam Dinding, Peluncur — atau buat gaya beranda sendiri'},
-   {id:'set-ikon', em:'◈', nm:'Ganti Ikon Aplikasi', desc:'Ganti ikon SANN Toolbox di layar utama HP: Ungu Terang, Neon Gelap, Hitam Emas, Biru Terang (khusus APK versi 5)'},
- ]},
  {id:'horror', em:'👻', nm:'SANN Dark Room', desc:'Cerita seram & misteri', tools:[
    {id:'creepypasta', em:'👻', nm:'Creepypasta', desc:'Kumpulan cerita horor singkat'},
    {id:'misteri', em:'🕵️', nm:'Cerita Misteri', desc:'Kisah misteri yang belum terpecahkan'},
@@ -8620,12 +8609,23 @@ function toggleNavCat(id){
     if(sc) setTimeout(()=>sc.scrollTo({left:sc.scrollWidth, behavior:'smooth'}), 60);
   }
 }
+const SET_CAT = {id:'tampilan', em:'🎨', nm:'Customization', desc:'Tema, warna, tampilan', tools:[
+   {id:'set-tema', em:'🌙', nm:'Mode Gelap/Terang', desc:'Ganti tampilan gelap atau terang'},
+   {id:'set-warna', em:'🎨', nm:'Warna Aksen', desc:'Pilih warna aksen sesuai selera'},
+   {id:'set-background', em:'🖼️', nm:'Ganti Background', desc:'Pilih background gradasi atau upload gambar sendiri'},
+   {id:'set-tema-siap', em:'🎭', nm:'Tema Siap Pakai', desc:'Satu ketukan ganti warna aksen + background: Neon, Sakura, Samudra, dll'},
+   {id:'set-font', em:'🔤', nm:'Ganti Font', desc:'Ubah gaya huruf di seluruh aplikasi'},
+   {id:'set-loading', em:'⏳', nm:'Ganti Animasi Loading', desc:'Pilih gaya animasi saat aplikasi dibuka: Tangga, Terminal Boot, Domino, Orbit Tools, Neon SANN, Bima Sakti, Kubus Energi, Gerbang Warp, dll'},
+   {id:'set-bottombar', em:'📱', nm:'Gaya Bottom Bar', desc:'Pilih gaya bar navigasi bawah: Pill Geser, Roda Putar, Launchpad, Dua Jempol, Palet Cari, Orb, Pulau, dll'},
+   {id:'set-beranda', em:'🏠', nm:'Gaya Beranda', desc:'Ganti susunan Beranda: Klasik, Dasbor, Orbit, Aurora Kaca, Cover Flow, Pixel Arcade, Metro, Kokpit, Bioskop, Jam Dinding, Peluncur — atau buat gaya beranda sendiri'},
+   {id:'set-ikon', em:'◈', nm:'Ganti Ikon Aplikasi', desc:'Ganti ikon SANN Toolbox di layar utama HP: Ungu Terang, Neon Gelap, Hitam Emas, Biru Terang (khusus APK versi 5)'},
+ ]};
 function allTools(){
   let arr=[];
   CATS.forEach(c=>c.tools.forEach(t=>arr.push({...t, cat:c.id, catNm:c.nm})));
   return arr;
 }
-function findTool(id){ return allTools().find(t=>t.id===id); }
+function findTool(id){ return allTools().find(t=>t.id===id) || (()=>{ const t = SET_CAT.tools.find(x=>x.id===id); return t ? {...t, cat:'tampilan', catNm:'Pengaturan'} : undefined; })(); }
 function findCat(id){ return CATS.find(c=>c.id===id); }
 
 /* ============================================================
@@ -8654,10 +8654,12 @@ const _FROM_LABEL = {home:'Beranda', search:'Cari', profil:'Profil', 'skor-game'
 function _toolBackInfo(toolId){
   const t = findTool(toolId);
   const from = _toolFrom['tool-'+toolId];
+  if(t && t.cat==='tampilan') return {to:'pengaturan-tampilan', label:'Tampilan'};
   if(from && !from.startsWith('tool-')){
     if(_FROM_LABEL[from]) return {to:from, label:_FROM_LABEL[from]};
     if(from.startsWith('cat-')){ const c = findCat(from.replace('cat-','')); if(c) return {to:from, label:c.nm}; }
   }
+  if(t && t.cat==='tampilan') return {to:'pengaturan-tampilan', label:'Tampilan'};
   const c = t ? findCat(t.cat) : null;
   return {to: t ? 'cat-'+t.cat : 'home', label: c ? c.nm : 'Beranda'};
 }
@@ -8794,6 +8796,7 @@ function render(){
     else if(currentPage === 'profil') html = renderProfil();
     else if(currentPage === 'profil-setelan') html = renderProfilSetelan();
     else if(currentPage === 'pengaturan-akun') html = renderPengaturanAkun();
+    else if(currentPage === 'pengaturan-tampilan') html = renderPengaturanTampilan();
     else if(currentPage === 'skor-game') html = renderSkorGame();
     else if(currentPage === 'akun-keamanan') html = renderAkunKeamanan();
     else if(currentPage === 'avatar-shop') html = renderAvatarShop();
@@ -9251,7 +9254,7 @@ function hcuRender(c, preview){
   c.blocks.forEach((b,i)=>{ if(!b.on || !B[b.t]) return; const h = B[b.t](); if(!h) return;
     const w = `<div class="hcu-b hcu-b-${b.t}" style="order:${i}">${h}</div>`;
     if(two && b.side==='r'){ R += w; iR++; } else { L += w; iL++; } });
-  if(!iL && !iR) L = `<div class="hcu-empty" style="text-align:center;padding:30px 10px;">Belum ada bagian yang dinyalakan.<br>Buka Customization › Gaya Beranda untuk menyusunnya.</div>`;
+  if(!iL && !iR) L = `<div class="hcu-empty" style="text-align:center;padding:30px 10px;">Belum ada bagian yang dinyalakan.<br>Buka Pengaturan › Tampilan › Gaya Beranda untuk menyusunnya.</div>`;
   const cls = ['hcu','k-'+c.kartu,'h-'+c.hero,'c-'+c.katGaya,'w-'+c.warnaKat,'i-'+c.ikon,'a-'+c.rata, two&&iR&&iL?'ls2':'ls1', preview?'hcu-pv':''].join(' ');
   return `<div class="${cls}" style="--hcu-r:${c.sudut}px;--hcu-g:${c.jarak}px"><div class="hcu-l">${L}</div>${R?`<div class="hcu-r">${R}</div>`:''}</div>`;
 }
@@ -11628,7 +11631,7 @@ CAT_RENDERERS['tampilan'] = function(c){
   const favs = getFavs();
   const go = t=> `onclick="nav('tool-${t.id}')"`;
   const ic = t=> icoImg(t.id, t.em);
-  const star = t=> `<span class="cz-star ${favs.includes(t.id)?'on':''}" onclick="event.stopPropagation();toggleFav('${t.id}')"><i class=svi-star></i></span>`;
+  const star = t=> '';
   const head = (t, label)=> `<div class="cz-h" ${go(t)}><div class="cz-ic">${ic(t)}</div><b>${label||t.nm}</b><em class="cz-open">Lanjut ›</em>${star(t)}</div>`;
 
   const isLight = DB.get('theme','dark') === 'light';
@@ -11659,6 +11662,17 @@ CAT_RENDERERS['tampilan'] = function(c){
   return `
     <style>
       .cz-wrap{--g1:${a};--g2:${b};}
+      .cz-sec{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:26px 2px 2px;font-weight:800;}
+      .cz-fs{display:flex;flex-direction:column;gap:12px;margin-top:6px;padding:14px;border-radius:18px;background:var(--surface);border:1px solid var(--border);}
+      .cz-fp{padding:12px 14px;border-radius:14px;background:var(--surface2);display:flex;flex-direction:column;gap:3px;}
+      .cz-fp b{font-size:17px;}.cz-fp span{font-size:13px;color:var(--muted);}
+      .cz-sl label{display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;margin-bottom:8px;}
+      .cz-sl label em{font-style:normal;color:var(--g1);}
+      .cz-sl input[type=range]{width:100%;accent-color:var(--g1);}
+      .cz-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+      .cz-seg button{padding:9px 2px;border-radius:12px;border:2px solid var(--border);background:var(--surface2);color:var(--muted);font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;}
+      .cz-seg button.on{border-color:transparent;color:#fff;background:linear-gradient(135deg,var(--g1),var(--g2));}
+      .cz-rst{align-self:flex-start;padding:8px 14px;border-radius:99px;border:1px solid var(--border);background:none;color:var(--muted);font:inherit;font-size:12px;font-weight:800;cursor:pointer;}
       .cz-h{display:flex;align-items:center;gap:9px;cursor:pointer;margin:20px 2px 10px;}
       .cz-h.first{margin-top:6px;}
       .cz-ic{width:32px;height:32px;border-radius:11px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:19px;
@@ -11731,22 +11745,29 @@ CAT_RENDERERS['tampilan'] = function(c){
       }
     </style>
     <div class="cz-wrap">
-      <div class="back-link" onclick="nav('home')">← Beranda</div>
-      <h1 class="page-title"><span class="em page-title-ic">${icoImg(c.id,c.em)}</span> ${c.nm}</h1>
-      <p class="page-sub">${c.desc}</p>
-      ${tTema ? `<div class="cz-h first" ${go(tTema)}><div class="cz-ic">${ic(tTema)}</div><b>${tTema.nm}</b>${star(tTema)}</div>
+      <div class="back-link" onclick="nav('pengaturan-akun')">← Pengaturan</div>
+      <h1 class="page-title">Tampilan</h1>
+      <p class="page-sub">Mode, warna, tema, gaya aplikasi, dan font.</p>
+      ${tTema ? `<div class="cz-h first"><div class="cz-ic">${ic(tTema)}</div><b>Mode Tampilan</b></div>
         <div class="cz-mode" style="--i:${tmModeIndex()}"><span class="cz-liq" aria-hidden="true"></span>${[['dark','moon','Gelap'],['light','sun','Terang'],['liquid','drop','Liquid']].map((m,i)=>`<button type="button" class="${i===tmModeIndex()?'on':''}" onclick="tmSetTheme('${m[0]}')">${m[1]==='drop'?'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3s7 7.5 7 12a7 7 0 0 1-14 0c0-4.500 7-12 7-12z"/></svg>':`<i class=svi-${m[1]}></i>`}${m[2]}</button>`).join('')}</div>` : ''}
-      ${tWarna ? `${head(tWarna)}<div class="cz-row">${accDots}</div>` : ''}
-      ${tSiap ? `${head(tSiap)}<div class="cz-row">${themeCards}</div>` : ''}
-      ${(tFont && fonts.length) ? `${head(tFont)}<div class="cz-row">${fontChips}</div>` : ''}
-      ${tBer ? `${head(tBer)}<div class="cz-row">${HOME_LAYOUTS.map(x=>`<div class="cz-fc ${DB.get('homeLayout','klasik')===x.k?'on':''}" onclick="homeSetLayout('${x.k}')">${x.nm}</div>`).join('')}</div>` : ''}
-      ${(tBar && window.BNX_STYLES) ? `${head(tBar)}<div class="cz-row">${BNX_STYLES.map(s=>`<div class="cz-fc ${DB.get('bnStyle','default')===s.id?'on':''}" onclick="bnxPick('${s.id}')">${escapeHtml(s.nm)}</div>`).join('')}</div>` : ''}
-      ${(tIkon && window.SANN_ICONS) ? `${head(tIkon)}<div class="cz-row">${window.SANN_ICONS.map(x=>`<div class="cz-ik ${sannIconCur()===x.k?'on':''}" onclick="sannIconPick('${x.k}')"><img src="${x.src}" alt=""><div class="cz-tn">${escapeHtml(x.nm)}</div></div>`).join('')}</div>` : ''}
+      ${tWarna ? `${head(tWarna,"Warna Aksen")}<div class="cz-row">${accDots}</div>` : ''}
+      ${tSiap ? `${head(tSiap,"Tema")}<div class="cz-row">${themeCards}</div>` : ''}
       <div class="cz-two">
-        ${tBg ? `<div class="cz-tile" ${go(tBg)}>${star(tBg)}<div class="cz-prev" style="background:${bgCss}"></div><div class="cz-nm"><div class="cz-ic">${ic(tBg)}</div><b>${tBg.nm}</b></div><div class="cz-tv">${escapeHtml(bgNm)}</div></div>` : ''}
-        ${tLoad ? `<div class="cz-tile" ${go(tLoad)}>${star(tLoad)}<div class="cz-prev"><div class="cz-ld"><i></i><i></i><i></i></div></div><div class="cz-nm"><div class="cz-ic">${ic(tLoad)}</div><b>${tLoad.nm}</b></div><div class="cz-tv">${escapeHtml(LOAD_NM[loadId]||loadId)}</div></div>` : ''}
+        ${tBg ? `<div class="cz-tile" ${go(tBg)}><div class="cz-prev" style="background:${bgCss}"></div><div class="cz-nm"><div class="cz-ic">${ic(tBg)}</div><b>${tBg.nm}</b></div><div class="cz-tv">${escapeHtml(bgNm)}</div></div>` : ''}
+        ${tLoad ? `<div class="cz-tile" ${go(tLoad)}><div class="cz-prev"><div class="cz-ld"><i></i><i></i><i></i></div></div><div class="cz-nm"><div class="cz-ic">${ic(tLoad)}</div><b>${tLoad.nm}</b></div><div class="cz-tv">${escapeHtml(LOAD_NM[loadId]||loadId)}</div></div>` : ''}
       </div>
-      ${rest.length ? `<div class="cz-h"><b>Lainnya</b></div><div class="tool-list">${rest.map(t=>toolRowHtml(t)).join('')}</div>` : ''}
+      <div class="cz-sec">Tampilan & Aplikasi</div>
+      ${tBer ? `${head(tBer,"Gaya Beranda")}<div class="cz-row">${HOME_LAYOUTS.map(x=>`<div class="cz-fc ${DB.get('homeLayout','klasik')===x.k?'on':''}" onclick="homeSetLayout('${x.k}')">${x.nm}</div>`).join('')}</div>` : ''}
+      ${(tBar && window.BNX_STYLES) ? `${head(tBar,"Gaya Bottom Bar")}<div class="cz-row">${BNX_STYLES.map(s=>`<div class="cz-fc ${DB.get('bnStyle','default')===s.id?'on':''}" onclick="bnxPick('${s.id}')">${escapeHtml(s.nm)}</div>`).join('')}</div>` : ''}
+      ${(tIkon && window.SANN_ICONS) ? `${head(tIkon,"Ganti Ikon Aplikasi")}<div class="cz-row">${window.SANN_ICONS.map(x=>`<div class="cz-ik ${sannIconCur()===x.k?'on':''}" onclick="sannIconPick('${x.k}')"><img src="${x.src}" alt=""><div class="cz-tn">${escapeHtml(x.nm)}</div></div>`).join('')}</div>` : ''}
+      ${fonts.length ? `<div class="cz-sec">Font</div>
+        <div class="cz-row">${fontChips}</div>
+        <div class="cz-fs">
+          <div class="cz-fp" style="font-family:${escapeHtml((FONT_CHOICES.find(x=>x.id===curFont)||FONT_CHOICES[0]).body)}"><b>Contoh Judul SANN</b><span>Aku suka main di SANN Toolbox. 1234567890</span></div>
+          <div class="cz-sl"><label>Ukuran huruf <em id="fsVal">${DB.get('fontScale',100)}%</em></label><input type="range" min="85" max="130" step="5" value="${DB.get('fontScale',100)}" oninput="tzFontSize(this.value)"></div>
+          <div class="cz-sl"><label>Ketebalan huruf</label><div class="cz-seg">${[['thin','Tipis'],['normal','Normal'],['bold','Tebal'],['xbold','Sangat tebal']].map(w=>`<button type="button" class="${DB.get('fontWeight','normal')===w[0]?'on':''}" onclick="tzFontWeight('${w[0]}')">${w[1]}</button>`).join('')}</div></div>
+          <button type="button" class="cz-rst" onclick="tzFontReset()">Atur ulang font</button>
+        </div>` : ''}
     </div>
   `;
 };
@@ -12141,7 +12162,7 @@ const NP_CAM = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stro
 const NP_SECSVG = '<svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true"><defs><linearGradient id="npk1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#0f766e"/></linearGradient><radialGradient id="npk3" cx=".3" cy=".2" r=".9"><stop offset="0" stop-color="rgba(255,255,255,.55)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></radialGradient></defs><rect x="1" y="1" width="46" height="46" rx="15" fill="url(#npk1)"/><rect x="1" y="1" width="46" height="46" rx="15" fill="url(#npk3)"/><circle cx="24" cy="24" r="17.5" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.2" stroke-dasharray="2.5 3.5"/><path d="M24 9.5l11 4v8.2c0 7-4.6 12.2-11 14.8-6.4-2.6-11-7.8-11-14.8v-8.2z" fill="#fff"/><rect x="18.6" y="22.2" width="10.8" height="8.4" rx="2.2" fill="#0f766e"/><path d="M20.8 22.2v-2.4a3.2 3.2 0 0 1 6.4 0v2.4" fill="none" stroke="#0f766e" stroke-width="2" stroke-linecap="round"/><circle cx="24" cy="26.2" r="1.4" fill="#fff"/><path d="M39.5 7.5l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z" fill="#fff" opacity=".95"/><circle cx="8.5" cy="39.5" r="1.6" fill="#fff" opacity=".7"/></svg>';
 const NP_AVSVG = '<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><defs><linearGradient id="npa1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#7c3aed"/></linearGradient><radialGradient id="npa3" cx=".3" cy=".2" r=".9"><stop offset="0" stop-color="rgba(255,255,255,.5)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></radialGradient><clipPath id="npac"><rect x="2" y="2" width="60" height="60" rx="20"/></clipPath></defs><rect x="2" y="2" width="60" height="60" rx="20" fill="url(#npa1)"/><rect x="2" y="2" width="60" height="60" rx="20" fill="url(#npa3)"/><g clip-path="url(#npac)"><circle cx="32" cy="26" r="10" fill="#fff"/><path d="M12 62c1.5-12 9.5-18 20-18s18.500 6 20 18z" fill="#fff"/></g><path d="M52 8l1.2 3.2 3.2 1.2-3.2 1.2L52 16.800l-1.200-3.200-3.200-1.200 3.200-1.200z" fill="#fff" opacity=".95"/></svg>';
 const NP_BRSVG = '<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><defs><linearGradient id="npb1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#ec4899"/></linearGradient><radialGradient id="npb3" cx=".3" cy=".2" r=".9"><stop offset="0" stop-color="rgba(255,255,255,.5)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></radialGradient></defs><rect x="2" y="2" width="60" height="60" rx="20" fill="url(#npb1)"/><rect x="2" y="2" width="60" height="60" rx="20" fill="url(#npb3)"/><circle cx="32" cy="32" r="17" fill="none" stroke="#fff" stroke-width="5"/><circle cx="32" cy="32" r="22.500" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.600" stroke-dasharray="3 4"/><circle cx="32" cy="32" r="8.500" fill="rgba(255,255,255,.3)"/><path d="M32 12.500l2.200 2.200L32 16.900l-2.200-2.200z" fill="#fff"/><path d="M52 8l1.2 3.2 3.200 1.200-3.200 1.200L52 16.800l-1.200-3.200-3.200-1.200 3.200-1.200z" fill="#fff" opacity=".95"/></svg>';
-function npBg(){ const i = DB.get('pfBg', 0); return (typeof i==='number' && NP_BGS[i] && NP_BGS[i][1]) ? NP_BGS[i][1] : ''; }
+function npBg(){ const i = DB.get('pfBg', 0); if(i && typeof i==='object' && i.d) return 'linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,.38)),url('+i.d+') center/cover no-repeat'; return (typeof i==='number' && NP_BGS[i] && NP_BGS[i][1]) ? NP_BGS[i][1] : ''; }
 function npCover(){ const c = DB.get('pfCover', null); if(c && c.t==='img' && c.d) return 'url('+c.d+') center/cover no-repeat'; const i = (c && c.t==='preset' && NP_COVERS[c.i]) ? c.i : 0; return NP_COVERS[i]; }
 function npLayout(){ const l = DB.get('pfLayout','left'); return (l==='right'||l==='center') ? l : 'left'; }
 function npNick(){ return isAdminSession() ? (currentUsername()||'Sandrian') : (currentUsername()||'-'); }
@@ -12154,7 +12175,7 @@ function npCardHtml(o){
   const cv = npCover().replace(/"/g,'&quot;');
   const bg = npBg();
   return `<div class="np-pc"${bg?` style="background:${bg}"`:''}>
-    <div class="np-bn" style="--cv:${cv}"><span class="np-tag">KARTU PEMAIN · SANN</span>${o.noGear?'':`<button class="np-gear" onclick="nav('profil-setelan')" aria-label="Pengaturan">${NP_GEAR}</button>`}</div>
+    <div class="np-bn" style="--cv:${cv}"><span class="np-tag">KARTU PEMAIN · ${nick.toUpperCase()}</span>${o.noGear?'':`<button class="np-gear" onclick="nav('profil-setelan')" aria-label="Pengaturan">${NP_GEAR}</button>`}</div>
     <div class="np-pb">
       <div class="np-m np-lay-${lay}">
         <div class="np-av">
@@ -12197,7 +12218,7 @@ function renderProfil(){
       ${npCardHtml({p,lv,pct})}
       ${pfWeekHtml(p)}
       <div class="np-menu">
-        <div class="np-row np-set" onclick="nav('pengaturan-akun')"><span class="np-ic">${NP_SETSVG}</span><div class="np-tx"><b>Pengaturan</b><span>Keamanan akun</span></div><em>›</em></div>
+        <div class="np-row np-set" onclick="nav('pengaturan-akun')"><span class="np-ic">${NP_SETSVG}</span><div class="np-tx"><b>Pengaturan</b><span>Tampilan & keamanan akun</span></div><em>›</em></div>
       </div>
     </div><div class="np-r2">
       <div class="np-tabs"><button class="pf-tab on" data-t="skor" onclick="pfTab('skor')">Skor Semua Game (${rows.length})</button><button class="pf-tab" data-t="ach" onclick="pfTab('ach')">Achievement (${nUn}/${ACHIEVEMENTS.length})</button></div>
@@ -12208,11 +12229,14 @@ function renderProfil(){
   `;
 }
 /* ===== Halaman Pengaturan Profil ===== */
+const NP_DISPSVG = '<svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true"><defs><linearGradient id="npd1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f472b6"/><stop offset="1" stop-color="#7c3aed"/></linearGradient><radialGradient id="npd3" cx=".3" cy=".2" r=".9"><stop offset="0" stop-color="rgba(255,255,255,.55)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></radialGradient></defs><rect x="1" y="1" width="46" height="46" rx="15" fill="url(#npd1)"/><rect x="1" y="1" width="46" height="46" rx="15" fill="url(#npd3)"/><circle cx="24" cy="24" r="17.5" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.2" stroke-dasharray="2.5 3.5"/><path d="M24 11c-7.2 0-13 4.900-13 11.200 0 5.400 4.200 8.800 8.200 8.800 2.600 0 3.200-1.500 2.600-2.900-.7-1.600.2-3.300 2.200-3.300H28c4.400 0 7-2.300 7-5.600C35 14.300 30.500 11 24 11z" fill="#fff"/><circle cx="18.500" cy="19.500" r="2.100" fill="#f472b6"/><circle cx="24.500" cy="16.700" r="2.100" fill="#fbbf24"/><circle cx="30.200" cy="20" r="2.100" fill="#34d399"/><circle cx="16.800" cy="25.300" r="2.100" fill="#60a5fa"/><path d="M39.500 7.500l1 2.600 2.600 1-2.600 1-1 2.600-1-2.600-2.600-1 2.600-1z" fill="#fff" opacity=".95"/></svg>';
+function renderPengaturanTampilan(){ return CAT_RENDERERS['tampilan'](SET_CAT); }
 function renderPengaturanAkun(){
   return `
     <div class="back-link" onclick="nav('profil')">← Profil</div>
     <h1 class="page-title">Pengaturan</h1>
     <div class="np-menu">
+      <div class="np-row np-set" onclick="nav('pengaturan-tampilan')"><span class="np-ic">${NP_DISPSVG}</span><div class="np-tx"><b>Tampilan</b><span>Mode, warna, tema, font & gaya aplikasi</span></div><em>›</em></div>
       <div class="np-row np-set" onclick="nav('akun-keamanan')"><span class="np-ic">${NP_SECSVG}</span><div class="np-tx"><b>Keamanan Akun</b><span>Email & ganti password</span></div><em>›</em></div>
     </div>`;
 }
@@ -12221,7 +12245,8 @@ function renderProfilSetelan(){
   const pct = Math.min(100,(lv.cur/lv.need)*100);
   const cv = DB.get('pfCover', null); const lay = npLayout();
   const isImg = cv && cv.t==='img' && cv.d;
-  const curB = (()=>{const i=DB.get('pfBg',0);return (typeof i==='number'&&NP_BGS[i])?i:0;})();
+  const bgRaw = DB.get('pfBg',0); const bgImg = bgRaw && typeof bgRaw==='object' && bgRaw.d;
+  const curB = bgImg ? -1 : (typeof bgRaw==='number'&&NP_BGS[bgRaw])?bgRaw:0;
   const curI = isImg ? -1 : ((cv && cv.t==='preset') ? cv.i : 0);
   const LAYS = [['left','Avatar kiri','<svg viewBox="0 0 60 34" width="60" height="34"><circle cx="12" cy="17" r="9" fill="currentColor"/><rect x="26" y="11" width="28" height="5" rx="2.5" fill="currentColor"/><rect x="26" y="20" width="18" height="4" rx="2" fill="currentColor" opacity=".5"/></svg>'],
     ['center','Avatar tengah','<svg viewBox="0 0 60 34" width="60" height="34"><circle cx="30" cy="10" r="8" fill="currentColor"/><rect x="16" y="21" width="28" height="5" rx="2.5" fill="currentColor"/><rect x="21" y="28" width="18" height="4" rx="2" fill="currentColor" opacity=".5"/></svg>'],
@@ -12238,6 +12263,7 @@ function renderProfilSetelan(){
     <h3 class="np-sec">Latar Kartu</h3>
     <div class="np-cgrid" id="npBgs">
       ${NP_BGS.map((b,i)=>`<button class="np-cv np-bgb${i===curB?' on':''}" style="background:${b[1]||'linear-gradient(160deg,color-mix(in srgb,var(--accent) 45%,#1a1048),var(--accent-end))'}" onclick="npSetBg(${i})"><span class="np-bgl">${b[0]}</span></button>`).join('')}
+      <label class="np-cv np-cup np-bgup${bgImg?' on':''}"${bgImg?` style="background:url(${bgRaw.d}) center/cover"`:''}><span class="np-cam">${NP_CAM}<span>Foto</span></span><input type="file" accept="image/*" hidden onchange="npUploadBg(this)"></label>
     </div>
     <h3 class="np-sec">Tata Letak</h3>
     <div class="np-lgrid" id="npLays">
@@ -12258,10 +12284,28 @@ function npRefreshPrev(){
   const cv = DB.get('pfCover', null);
   const isImg = cv && cv.t==='img' && cv.d, curI = isImg ? -1 : ((cv && cv.t==='preset') ? cv.i : 0);
   document.querySelectorAll('#npCovers .np-cv').forEach((b,i)=>{ b.classList.toggle('on', b.classList.contains('np-cup') ? !!isImg : i===curI); });
-  const bi = DB.get('pfBg',0);
-  document.querySelectorAll('#npBgs .np-cv').forEach((b,i)=>b.classList.toggle('on', i===bi));
+  const bi = DB.get('pfBg',0), biImg = bi && typeof bi==='object' && bi.d;
+  document.querySelectorAll('#npBgs .np-cv').forEach((b,i)=>b.classList.toggle('on', b.classList.contains('np-bgup') ? !!biImg : (!biImg && i===bi)));
   const lay = npLayout();
   document.querySelectorAll('#npLays .np-lo').forEach(b=>b.classList.toggle('on', b.dataset.l===lay));
+}
+function npUploadBg(inp){
+  const f = inp.files && inp.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ()=>{
+    const im = new Image();
+    im.onload = ()=>{
+      const M = 900, k = Math.min(1, M/Math.max(im.width, im.height));
+      const c = document.createElement('canvas'); c.width = Math.round(im.width*k); c.height = Math.round(im.height*k);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      const d = c.toDataURL('image/jpeg',0.8);
+      try{ localStorage.setItem('sann_pfBg', JSON.stringify({t:'img',d:d})); }catch(e){ try{ toast('Foto terlalu besar'); }catch(_){} return; }
+      const up = document.querySelector('#npBgs .np-bgup'); if(up) up.style.background = 'url('+d+') center/cover';
+      npRefreshPrev();
+    };
+    im.src = r.result;
+  };
+  r.readAsDataURL(f); inp.value = '';
 }
 function npSetBg(i){ DB.set('pfBg',i); npRefreshPrev(); }
 function npSetCover(i){ DB.set('pfCover',{t:'preset',i:i}); npRefreshPrev(); }
@@ -12935,7 +12979,7 @@ function closeMenu(){
 function renderToolWrap(id){
   const t = findTool(id);
   if(!t) return renderHome();
-  markToolUsed(id, t.nm);
+  if(t.cat!=='tampilan') markToolUsed(id, t.nm);
   const favs = getFavs();
   const isFav = favs.includes(id);
   return `
@@ -19433,7 +19477,20 @@ function applyFont(){
   const st = document.documentElement.style;
   if(f.id==='default'){ st.removeProperty('--font-body'); st.removeProperty('--font-display'); }
   else { st.setProperty('--font-body', f.body); st.setProperty('--font-display', f.disp); }
+  let el = document.getElementById('fontPrefCss');
+  if(!el){ el = document.createElement('style'); el.id = 'fontPrefCss'; document.head.appendChild(el); }
+  const sc = Math.max(85, Math.min(130, Number(DB.get('fontScale',100))||100));
+  const w = DB.get('fontWeight','normal');
+  let css = '';
+  if(sc !== 100) css += '#content{zoom:'+(sc/100)+'}';
+  if(w==='thin') css += 'html body *{font-weight:400 !important}html body h1,html body h2,html body h3,html body b,html body strong{font-weight:500 !important}';
+  else if(w==='bold') css += 'html body *{font-weight:700 !important}';
+  else if(w==='xbold') css += 'html body *{font-weight:900 !important}';
+  el.textContent = css;
 }
+window.tzFontSize = function(v){ DB.set('fontScale', Number(v)); applyFont(); const e=document.getElementById('fsVal'); if(e) e.textContent = v+'%'; };
+window.tzFontWeight = function(k){ DB.set('fontWeight', k); applyFont(); document.querySelectorAll('.cz-seg button').forEach(b=>b.classList.toggle('on', b.getAttribute('onclick').indexOf("'"+k+"'")>-1)); };
+window.tzFontReset = function(){ DB.set('fontId','default'); DB.set('fontScale',100); DB.set('fontWeight','normal'); applyFont(); try{ toast('Font dikembalikan'); }catch(e){} render(); };
 
 TOOL_RENDERERS['set-font'] = (el)=>{
   function draw(){
@@ -19534,7 +19591,7 @@ window.sannIconPick = function(k){
   try{ localStorage.setItem('sann_appIconSrc', o.src); }catch(e){}
   try{ playSfx('select',1.0); }catch(e){}
   toast('Ikon diganti: ' + o.nm + '. Layar utama bisa butuh beberapa detik untuk menyegarkan.');
-  if(currentPage==='cat-tampilan' || String(currentPage).indexOf('tool-set-ikon')===0) render();
+  if(currentPage==='pengaturan-tampilan' || String(currentPage).indexOf('tool-set-ikon')===0) render();
 };
 /* sinkronkan ikon animasi loading dengan ikon yang sedang aktif (dibaca saat buka aplikasi berikutnya) */
 try{ (function(){ var c=sannIconCur(), o=window.SANN_ICONS.filter(function(x){return x.k===c;})[0]; if(o) localStorage.setItem('sann_appIconSrc', o.src); })(); }catch(e){}
@@ -29811,7 +29868,7 @@ window.bnxPick=function(id){
   try{playSfx('select',1.0)}catch(e){}
   var s=STYLES.filter(function(x){return x.id===id})[0];
   toast('Bottom bar: '+(s?s.nm:id));
-  if(String(currentPage).indexOf('tool-set-bottombar')===0||currentPage==='cat-tampilan')render();
+  if(String(currentPage).indexOf('tool-set-bottombar')===0||currentPage==='pengaturan-tampilan')render();
 };
 
 /* tool: Customization > Gaya Bottom Bar */
