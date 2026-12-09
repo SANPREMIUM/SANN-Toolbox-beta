@@ -11760,7 +11760,7 @@ CAT_RENDERERS['tampilan'] = function(c){
       ${tBer ? `${head(tBer,"Gaya Beranda")}<div class="cz-row">${HOME_LAYOUTS.map(x=>`<div class="cz-fc ${DB.get('homeLayout','klasik')===x.k?'on':''}" onclick="homeSetLayout('${x.k}')">${x.nm}</div>`).join('')}</div>` : ''}
       ${(tBar && window.BNX_STYLES) ? `${head(tBar,"Gaya Bottom Bar")}<div class="cz-row">${BNX_STYLES.map(s=>`<div class="cz-fc ${DB.get('bnStyle','default')===s.id?'on':''}" onclick="bnxPick('${s.id}')">${escapeHtml(s.nm)}</div>`).join('')}</div>` : ''}
       ${(tIkon && window.SANN_ICONS) ? `${head(tIkon,"Ganti Ikon Aplikasi")}<div class="cz-row">${window.SANN_ICONS.map(x=>`<div class="cz-ik ${sannIconCur()===x.k?'on':''}" onclick="sannIconPick('${x.k}')"><img src="${x.src}" alt=""><div class="cz-tn">${escapeHtml(x.nm)}</div></div>`).join('')}</div>` : ''}
-      ${fonts.length ? `<div class="cz-sec">Font</div>
+      ${fonts.length ? `${tFont ? head(tFont,"Font") : '<div class="cz-sec">Font</div>'}
         <div class="cz-row">${fontChips}</div>
         <div class="cz-fs">
           <div class="cz-fp" style="font-family:${escapeHtml((FONT_CHOICES.find(x=>x.id===curFont)||FONT_CHOICES[0]).body)}"><b>Contoh Judul SANN</b><span>Aku suka main di SANN Toolbox. 1234567890</span></div>
