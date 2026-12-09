@@ -1225,6 +1225,8 @@ body.light .section-label{color:var(--text);opacity:.8;}
 .gate-error{background:rgba(248,113,113,.12);color:var(--bad);font-size:12px;padding:9px 10px;border-radius:10px;margin-top:10px;text-align:center;}
 .gate-switch{text-align:center;font-size:12.5px;color:var(--muted);margin-top:16px;}
 .gate-switch b{color:var(--accent);cursor:pointer;}
+.gate-guest{text-align:center;margin-top:10px;font-size:11px;color:var(--muted);}
+.gate-guest span{cursor:pointer;text-decoration:underline;opacity:.8;padding:4px 8px;}
 /* --- tampilan baru login/daftar --- */
 #gateBox{position:relative;overflow:hidden;max-width:340px;border-radius:30px;animation:gateIn .45s cubic-bezier(.2,.9,.3,1.1);}
 #gateBox::before{content:"";position:absolute;width:240px;height:240px;top:-120px;right:-90px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--accent) 45%,transparent),transparent 70%);pointer-events:none;}
@@ -6424,11 +6426,16 @@ async function fsBuyBorder(borderId, price){
 const ONLINE_THRESHOLD_MS = 210000; // dianggap online jika heartbeat < 3,5 menit lalu (heartbeat dikirim tiap 3 menit)
 function isUserOnline(rec){
   if(!rec) return false;
+  // Pengguna mematikan "Tampilkan status online": selalu tampil Offline (di semua layar, termasuk layarnya sendiri)
+  if(rec.hideOnline === true) return false;
   // Diri sendiri: kalau lagi buka aplikasi ini, pasti online -- jangan tunggu
   // heartbeat Firestore (yang kadang belum tersinkron / masih pending saat
   // baru saja login atau baru buka halaman), supaya tidak salah tampil "Offline".
   const uname = rec.id || rec.u;
-  if(uname && currentUsername() && uname === currentUsername()) return true;
+  if(uname && currentUsername() && uname === currentUsername()){
+    try{ if((DB.get('privacy',{})||{}).online === false) return false; }catch(e){}
+    return true;
+  }
   if(!rec.lastActive || typeof rec.lastActive.toMillis !== 'function') return false;
   return (Date.now() - rec.lastActive.toMillis()) < ONLINE_THRESHOLD_MS;
 }
@@ -6788,6 +6795,7 @@ async function initAuthGate(){
     if(user && !savedUser && _gateLoading) return;
     if(user && savedUser){
       if(!localStorage.getItem('sann_progress_owner')) localStorage.setItem('sann_progress_owner', savedUser);
+      try{ localStorage.removeItem('sann_guest'); }catch(e){}
       await _withTimeout(ensureUidMapping(savedUser), 4000).catch(()=>{});
       startPresence();
       startChatBadgeListener();
@@ -6800,6 +6808,10 @@ async function initAuthGate(){
       // lagi padahal sebenarnya cuma kalah cepat sama sync.
       _bootStage('Menyinkronkan data…', 85);
       await _withTimeout(syncProfileWithCloud(savedUser), 6000).catch(()=>{});
+      try{ // samakan setelan status online dengan cloud (ikut di semua perangkat)
+        const _r = await _withTimeout(fsGetUser(savedUser), 3000);
+        if(_r && typeof _r.hideOnline === 'boolean'){ const _p = DB.get('privacy',{})||{}; if(_p.online !== !_r.hideOnline){ _p.online = !_r.hideOnline; DB.set('privacy', _p); } }
+      }catch(e){}
       if(_pendingAdminGate){
         // Admin baru aja login & lagi ditampilin layar "Selamat Datang
         // Kembali" yang nunggu tombol "Masuk ke Toolbox" dipencet manual
@@ -6818,6 +6830,7 @@ async function initAuthGate(){
       updateMenuUpdateBadge(0);
       localStorage.removeItem('sann_session_user');
       localStorage.removeItem('sann_session_admin');
+      if(isGuest()){ overlay.style.display = 'none'; hideBootSplash(); return; }
       gateView = 'welcome';
       drawGate();
       overlay.style.display = 'flex';
@@ -6847,6 +6860,7 @@ async function drawGate(msg){
         <button class="gate-btn login" onclick="gateView='login';drawGate();">Login</button>
         <button class="gate-btn daftar" onclick="gateView='register';drawGate();">Daftar</button>
       </div>
+      <div class="gate-guest"><span onclick="enterGuest()">Masuk sebagai tamu</span></div>
       <div class="gate-note">Kumpulan tools, kalkulator, game, dan pelacak produktivitas dalam satu aplikasi.<br>Jika tidak punya akun, silahkan daftar dulu.<br>Akun tersimpan di cloud (multi-perangkat).</div>
     `;
     fsGetPublicUserCount().then(n=>{
@@ -6865,6 +6879,7 @@ async function drawGate(msg){
       <button class="btn" style="margin-top:10px;" id="btnDoLogin" onclick="doLogin()">Login</button>
       <div class="gate-switch">Belum punya akun? <b onclick="gateView='register';drawGate();">Daftar</b></div>
       <div class="gate-switch" style="margin-top:6px;"><b onclick="gateView='forgot';drawGate();">Lupa Password?</b></div>
+      <div class="gate-guest"><span onclick="enterGuest()">Masuk sebagai tamu</span></div>
     `;
   } else if(gateView === 'forgot'){
     box.innerHTML = `
@@ -6889,6 +6904,7 @@ async function drawGate(msg){
       ${msg?`<div class="gate-error">${msg}</div>`:''}
       <button class="btn" style="margin-top:10px;" id="btnDoRegister" onclick="doRegister()">Daftar</button>
       <div class="gate-switch">Sudah punya akun? <b onclick="gateView='login';drawGate();">Login</b></div>
+      <div class="gate-guest"><span onclick="enterGuest()">Masuk sebagai tamu</span></div>
     `;
   } else if(gateView === 'adminWelcome'){
     box.innerHTML = `
@@ -7039,7 +7055,24 @@ async function doForgotPassword(){
   }
 }
 
+/* ---------- Mode tamu: pakai tools & game tanpa akun (tanpa fitur online) ---------- */
+function isGuest(){ try{ return localStorage.getItem('sann_guest')==='1' && !localStorage.getItem('sann_session_user'); }catch(e){ return false; } }
+const GUEST_BLOCKED = ['leaderboard','inbox'];
+function enterGuest(){
+  try{ localStorage.setItem('sann_guest','1'); }catch(e){}
+  document.getElementById('gateOverlay').style.display = 'none';
+  try{ nav('home'); }catch(e){ render(); }
+  try{ toast('Masuk sebagai tamu. Papan Skor & chat butuh akun.'); }catch(e){}
+}
+function guestAskLogin(){
+  try{ localStorage.removeItem('sann_guest'); }catch(e){}
+  gateView = 'login';
+  drawGate();
+  document.getElementById('gateOverlay').style.display = 'flex';
+}
+
 function enterApp(){
+  try{ localStorage.removeItem('sann_guest'); }catch(e){}
   _pendingAdminGate = false;
   document.getElementById('gateOverlay').style.display = 'none';
   render();
@@ -7070,6 +7103,7 @@ async function logout(){
   localStorage.removeItem('sann_progress_owner');
   localStorage.removeItem('sann_session_user');
   localStorage.removeItem('sann_session_admin');
+  localStorage.removeItem('sann_guest');
   auth.signOut().finally(()=>location.reload());
 }
 
@@ -7548,7 +7582,7 @@ function renderUserProfileBody(username, rec){
     const initial = username.charAt(0).toUpperCase();
     const online = isUserOnline(rec);
     let lastSeenTxt = '';
-    if(!online && rec.lastActive && typeof rec.lastActive.toDate === 'function'){
+    if(!online && !rec.hideOnline && rec.lastActive && typeof rec.lastActive.toDate === 'function'){
       lastSeenTxt = 'Terakhir aktif ' + rec.lastActive.toDate().toLocaleString('id-ID',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'});
     }
     const statusTxt = online
@@ -7938,7 +7972,7 @@ function loadChatThread(otherUser){
       const online = isUserOnline(rec);
       st.className = online ? 'on' : '';
       if(online) st.textContent = 'Online';
-      else if(rec.lastActive && typeof rec.lastActive.toDate==='function')
+      else if(!rec.hideOnline && rec.lastActive && typeof rec.lastActive.toDate==='function')
         st.textContent = 'Terakhir aktif ' + rec.lastActive.toDate().toLocaleString('id-ID',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'});
       else st.textContent = 'Offline';
       const ava = document.getElementById('cpAva');
@@ -8696,6 +8730,11 @@ document.addEventListener('click', function(e){
   }
 }, true);
 function nav(page){
+  if(isGuest() && GUEST_BLOCKED.indexOf(page)>=0){
+    try{ toast('Fitur ini butuh akun. Silakan login atau daftar dulu.'); }catch(e){}
+    guestAskLogin();
+    return;
+  }
   { const _d = document.getElementById('menuDrawer');
     if(_d && _d.classList.contains('show') && !window._navDefer){
       closeMenu();
@@ -12277,6 +12316,12 @@ function renderPengaturanPrivasi(){
 }
 async function pvToggle(k){
   const p = pvGet(); const nv = !p[k];
+  if(k === 'online'){
+    const me = (typeof currentUsername === 'function') ? currentUsername() : null;
+    if(!me || typeof db === 'undefined' || !db){ toast('Masuk ke akun dulu ya'); return; }
+    try{ await db.collection('users').doc(me).update({ hideOnline: !nv }); }
+    catch(e){ console.warn('Privasi status online gagal:', e); toast('Gagal menyimpan, cek koneksi internet'); return; }
+  }
   if(k === 'lb'){
     const me = (typeof currentUsername === 'function') ? currentUsername() : null;
     if(!me || typeof db === 'undefined' || !db){ toast('Masuk ke akun dulu ya'); return; }
