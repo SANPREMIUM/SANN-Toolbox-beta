@@ -12286,20 +12286,32 @@ async function pvToggle(k){
 }
 
 /* ===== Bahasa dan Wilayah ===== */
-function lcGet(){ const l = DB.get('locale', {}) || {}; return { lang: l.lang || 'id', tz: l.tz || 'auto' }; }
-function lcSet(k, v){ const l = lcGet(); l[k] = v; DB.set('locale', l); render(); }
+const LC_LANGS = [
+  ['id','Bahasa Indonesia'],
+  ['en','English'],
+  ['zh','中文'],
+  ['ja','日本語'],
+  ['ko','한국어'],
+  ['es','Español'],
+  ['fr','Français'],
+  ['de','Deutsch']
+];
+function lcGet(){ const l = DB.get('locale', {}) || {}; return { lang: LC_LANGS.some(x=>x[0]===l.lang) ? l.lang : 'id', tz: l.tz || 'auto' }; }
+function lcSet(k, v){
+  const l = lcGet(); l[k] = v; DB.set('locale', l);
+  if(k === 'lang'){ render(); setTimeout(()=>location.reload(), 250); return; }
+  render();
+}
 function renderPengaturanBahasa(){
   const l = lcGet();
   let tzAuto = ''; try{ tzAuto = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; }catch(e){}
-  let contoh = ''; try{ const d = new Date(); contoh = d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}) + ' · ' + Number(1234567.89).toLocaleString('id-ID') + ' · Rp 25.000'; }catch(e){}
   const opt = (grp, val, cur, t, d, dis)=>`<div class="np-row${dis?' pv-r':''}"${dis?' style="opacity:.55"':` onclick="lcSet('${grp}','${val}')"`}><div class="np-tx"><b>${t}</b><span>${d}</span></div>${cur===val&&!dis?'<em style="color:var(--accent);font-style:normal;font-weight:800">✓</em>':''}</div>`;
   return PV_CSS + `
     <div class="back-link" onclick="nav('pengaturan-akun')">← Pengaturan</div>
     <h1 class="page-title">Bahasa dan Wilayah</h1>
     <h3 class="np-sec">Bahasa</h3>
     <div class="np-menu">
-      ${opt('lang','id',l.lang,'Bahasa Indonesia','Bahasa yang dipakai aplikasi saat ini')}
-      ${opt('lang','en',l.lang,'English','Segera hadir',true)}
+      ${LC_LANGS.map(x=>opt('lang',x[0],l.lang,'<span data-noi18n>'+x[1]+'</span>','')).join('')}
     </div>
     <h3 class="np-sec">Zona waktu</h3>
     <div class="np-menu">
@@ -12308,9 +12320,7 @@ function renderPengaturanBahasa(){
       ${opt('tz','WITA',l.tz,'WITA','Waktu Indonesia Tengah (UTC+8)')}
       ${opt('tz','WIT',l.tz,'WIT','Waktu Indonesia Timur (UTC+9)')}
     </div>
-    <h3 class="np-sec">Format wilayah</h3>
-    <div class="np-row pv-r"><div class="np-tx"><b>Indonesia</b><span>${contoh}</span></div></div>
-    <p class="pv-note">Pilihan ini disimpan di perangkat. Terjemahan bahasa lain dan penerapan zona waktu ke semua fitur akan ditambahkan bertahap.</p>`;
+    <p class="pv-note">Bahasa yang dipilih berlaku di seluruh aplikasi dan akan memuat ulang halaman. Teks yang belum punya terjemahan bawaan diterjemahkan otomatis lewat internet; catatan, chat, dan nama pengguna tidak ikut diterjemahkan.</p>`;
 }
 
 
@@ -12516,6 +12526,321 @@ async function ptCopy(){
   const ok = await sannCopyText(txt);
   toast(ok ? 'Info aplikasi disalin' : 'Gagal menyalin');
 }
+
+
+/* ===== Terjemahan seluruh aplikasi (i18n) =====
+   1) Kamus bawaan (offline) untuk menu, kategori, nama tools & pengaturan.
+   2) Teks lain diterjemahkan otomatis lewat internet lalu disimpan di cache perangkat.
+   Bahasa asal aplikasi = Indonesia. Ganti I18N_MT_URL kalau mau pakai layanan terjemahan lain. */
+const I18N_LANGS = ['en','zh','ja','ko','es','fr','de'];
+const I18N_GT = {en:'en', zh:'zh-CN', ja:'ja', ko:'ko', es:'es', fr:'fr', de:'de'};
+const I18N_MT_URL = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&dt=t';
+const I18N_SKIP = 'script,style,textarea,input,select,code,pre,[data-noi18n],[contenteditable="true"],.nx-name,.nx-hero-nm,.np-nt,.np-name,.msg,.bubble,.chat-bubble';
+const I18N_RAW = `Beranda|Home|首页|ホーム|홈|Inicio|Accueil|Startseite
+Toolbox|Toolbox|工具箱|ツールボックス|툴박스|Caja de herramientas|Boîte à outils|Werkzeugkasten
+Waktu|Time|时间|時間|시간|Hora|Heure|Zeit
+Game|Games|游戏|ゲーム|게임|Juegos|Jeux|Spiele
+Profil|Profile|个人资料|プロフィール|프로필|Perfil|Profil|Profil
+Pengaturan|Settings|设置|設定|설정|Ajustes|Paramètres|Einstellungen
+Pengaturan Profil|Profile Settings|个人资料设置|プロフィール設定|프로필 설정|Ajustes del perfil|Paramètres du profil|Profileinstellungen
+Tampilan|Appearance|外观|外観|화면|Apariencia|Apparence|Darstellung
+Keamanan Akun|Account Security|账号安全|アカウントのセキュリティ|계정 보안|Seguridad de la cuenta|Sécurité du compte|Kontosicherheit
+Cadangkan & Pulihkan|Backup & Restore|备份与恢复|バックアップと復元|백업 및 복원|Copia y restauración|Sauvegarde et restauration|Sichern & Wiederherstellen
+Cadangkan|Back up|备份|バックアップ|백업|Respaldar|Sauvegarder|Sichern
+Pulihkan|Restore|恢复|復元|복원|Restaurar|Restaurer|Wiederherstellen
+Privasi|Privacy|隐私|プライバシー|개인정보|Privacidad|Confidentialité|Datenschutz
+Bahasa dan Wilayah|Language & Region|语言和地区|言語と地域|언어 및 지역|Idioma y región|Langue et région|Sprache und Region
+Bahasa|Language|语言|言語|언어|Idioma|Langue|Sprache
+Zona waktu|Time zone|时区|タイムゾーン|시간대|Zona horaria|Fuseau horaire|Zeitzone
+Otomatis|Automatic|自动|自動|자동|Automático|Automatique|Automatisch
+Tentang SANN Toolbox|About SANN Toolbox|关于 SANN Toolbox|SANN Toolbox について|SANN Toolbox 정보|Acerca de SANN Toolbox|À propos de SANN Toolbox|Über SANN Toolbox
+Periksa Pembaruan|Check for Updates|检查更新|アップデートを確認|업데이트 확인|Buscar actualizaciones|Rechercher des mises à jour|Nach Updates suchen
+Keluar|Log out|退出登录|ログアウト|로그아웃|Cerrar sesión|Se déconnecter|Abmelden
+← Pengaturan|← Settings|← 设置|← 設定|← 설정|← Ajustes|← Paramètres|← Einstellungen
+← Profil|← Profile|← 个人资料|← プロフィール|← 프로필|← Perfil|← Profil|← Profil
+← Beranda|← Home|← 首页|← ホーム|← 홈|← Inicio|← Accueil|← Startseite
+← Papan Skor|← Leaderboard|← 排行榜|← リーダーボード|← 순위표|← Clasificación|← Classement|← Bestenliste
+Cari|Search|搜索|検索|검색|Buscar|Rechercher|Suchen
+Simpan|Save|保存|保存|저장|Guardar|Enregistrer|Speichern
+Batal|Cancel|取消|キャンセル|취소|Cancelar|Annuler|Abbrechen
+Hapus|Delete|删除|削除|삭제|Eliminar|Supprimer|Löschen
+Edit|Edit|编辑|編集|편집|Editar|Modifier|Bearbeiten
+Tutup|Close|关闭|閉じる|닫기|Cerrar|Fermer|Schließen
+Kembali|Back|返回|戻る|뒤로|Atrás|Retour|Zurück
+Salin|Copy|复制|コピー|복사|Copiar|Copier|Kopieren
+Bagikan|Share|分享|共有|공유|Compartir|Partager|Teilen
+Pilih|Select|选择|選択|선택|Seleccionar|Sélectionner|Auswählen
+Tambah|Add|添加|追加|추가|Añadir|Ajouter|Hinzufügen
+Selesai|Done|完成|完了|완료|Listo|Terminé|Fertig
+Mulai|Start|开始|開始|시작|Iniciar|Démarrer|Starten
+Lanjut|Continue|继续|続ける|계속|Continuar|Continuer|Weiter
+Kirim|Send|发送|送信|보내기|Enviar|Envoyer|Senden
+Masuk|Log in|登录|ログイン|로그인|Iniciar sesión|Se connecter|Anmelden
+Memuat...|Loading...|加载中...|読み込み中...|불러오는 중...|Cargando...|Chargement...|Wird geladen...
+Hari Streak|Day Streak|连续天数|連続日数|연속 일수|Días de racha|Jours de série|Tage Serie
+Tools Dipakai|Tools Used|已使用工具|使ったツール|사용한 도구|Herramientas usadas|Outils utilisés|Genutzte Tools
+Game Menang|Games Won|游戏胜利|ゲーム勝利|게임 승리|Juegos ganados|Jeux gagnés|Spiele gewonnen
+Favorit|Favorites|收藏|お気に入り|즐겨찾기|Favoritos|Favoris|Favoriten
+Baru Digunakan|Recently Used|最近使用|最近使った項目|최근 사용|Usados recientemente|Récemment utilisés|Zuletzt verwendet
+Aksi Cepat|Quick Actions|快捷操作|クイックアクション|빠른 실행|Acciones rápidas|Actions rapides|Schnellaktionen
+Papan Skor|Leaderboard|排行榜|リーダーボード|순위표|Clasificación|Classement|Bestenliste
+Peringkat Pemain|Player Rankings|玩家排名|プレイヤーランキング|플레이어 순위|Clasificación de jugadores|Classement des joueurs|Spielerrangliste
+Pesan|Messages|消息|メッセージ|메시지|Mensajes|Messages|Nachrichten
+Skor Tertinggi|Top Score|最高分|最高スコア|최고 점수|Puntuación más alta|Meilleur score|Höchstpunktzahl
+Total Pemain|Total Players|玩家总数|総プレイヤー数|전체 플레이어|Jugadores totales|Total des joueurs|Spieler gesamt
+Sedang Online|Online Now|当前在线|オンライン中|현재 온라인|En línea ahora|En ligne|Gerade online
+Mode, warna, tema, font & gaya aplikasi|Mode, colors, themes, fonts & app styles|模式、颜色、主题、字体和应用样式|モード・色・テーマ・フォント・アプリのスタイル|모드, 색상, 테마, 글꼴 및 앱 스타일|Modo, colores, temas, fuentes y estilos|Mode, couleurs, thèmes, polices et styles|Modus, Farben, Designs, Schriften & Stile
+Email & ganti password|Email & change password|邮箱与修改密码|メールとパスワード変更|이메일 및 비밀번호 변경|Correo y cambio de contraseña|E-mail et changement de mot de passe|E-Mail & Passwort ändern
+Tampilan & keamanan akun|Appearance & account security|外观与账号安全|外観とアカウントのセキュリティ|화면 및 계정 보안|Apariencia y seguridad de la cuenta|Apparence et sécurité du compte|Darstellung & Kontosicherheit
+Simpan atau kembalikan data aplikasi|Save or restore app data|保存或恢复应用数据|アプリのデータを保存・復元|앱 데이터 저장 또는 복원|Guarda o restaura los datos de la app|Enregistrer ou restaurer les données|App-Daten sichern oder wiederherstellen
+Status online & papan skor|Online status & leaderboard|在线状态与排行榜|オンライン状態とリーダーボード|온라인 상태 및 순위표|Estado en línea y clasificación|Statut en ligne et classement|Online-Status & Bestenliste
+Bahasa, zona waktu & format|Language, time zone & format|语言、时区和格式|言語・タイムゾーン・形式|언어, 시간대 및 형식|Idioma, zona horaria y formato|Langue, fuseau horaire et format|Sprache, Zeitzone & Format
+Versi, pembuat & info aplikasi|Version, creator & app info|版本、作者与应用信息|バージョン・作者・アプリ情報|버전, 제작자 및 앱 정보|Versión, creador e info de la app|Version, créateur et infos de l'app|Version, Ersteller & App-Infos
+Cek versi terbaru aplikasi|Check the latest app version|检查应用最新版本|アプリの最新バージョンを確認|앱 최신 버전 확인|Comprueba la última versión|Vérifier la dernière version|Neueste App-Version prüfen
+Tampilkan status online|Show online status|显示在线状态|オンライン状態を表示|온라인 상태 표시|Mostrar estado en línea|Afficher le statut en ligne|Online-Status anzeigen
+Pengguna lain bisa melihat kamu sedang online atau terakhir aktif kapan|Other users can see when you are online or were last active|其他用户可以看到你是否在线或上次活跃时间|他のユーザーにオンライン状況や最終アクティブ時刻が表示されます|다른 사용자가 내 온라인 여부와 마지막 접속 시간을 볼 수 있습니다|Otros usuarios pueden ver si estás en línea o cuándo estuviste activo|Les autres utilisateurs voient si vous êtes en ligne ou votre dernière activité|Andere Nutzer sehen, ob du online bist oder wann du zuletzt aktiv warst
+Tampil di Papan Skor|Show on Leaderboard|显示在排行榜|リーダーボードに表示|순위표에 표시|Mostrar en la clasificación|Afficher dans le classement|In der Bestenliste anzeigen
+Namamu muncul di daftar peringkat pemain|Your name appears in the player rankings|你的名字会出现在玩家排名中|あなたの名前がランキングに表示されます|내 이름이 플레이어 순위에 표시됩니다|Tu nombre aparece en la clasificación|Votre nom apparaît dans le classement|Dein Name erscheint in der Spielerrangliste
+Cadangan terakhir|Last backup|上次备份|最後のバックアップ|마지막 백업|Última copia|Dernière sauvegarde|Letzte Sicherung
+Belum pernah|Never|从未|まだなし|없음|Nunca|Jamais|Nie
+Simpan ke file|Save to file|保存到文件|ファイルに保存|파일로 저장|Guardar en archivo|Enregistrer dans un fichier|In Datei speichern
+Salin sebagai kode|Copy as code|复制为代码|コードとしてコピー|코드로 복사|Copiar como código|Copier comme code|Als Code kopieren
+Simpan File Cadangan|Save Backup File|保存备份文件|バックアップファイルを保存|백업 파일 저장|Guardar archivo de copia|Enregistrer le fichier de sauvegarde|Sicherungsdatei speichern
+Salin Kode|Copy Code|复制代码|コードをコピー|코드 복사|Copiar código|Copier le code|Code kopieren
+Bagikan Kode|Share Code|分享代码|コードを共有|코드 공유|Compartir código|Partager le code|Code teilen
+Pilih file cadangan|Choose backup file|选择备份文件|バックアップファイルを選択|백업 파일 선택|Elegir archivo de copia|Choisir le fichier de sauvegarde|Sicherungsdatei wählen
+Pilih File|Choose File|选择文件|ファイルを選択|파일 선택|Elegir archivo|Choisir un fichier|Datei wählen
+Pulihkan Sekarang|Restore Now|立即恢复|今すぐ復元|지금 복원|Restaurar ahora|Restaurer maintenant|Jetzt wiederherstellen
+atau tempel kode|or paste code|或粘贴代码|またはコードを貼り付け|또는 코드 붙여넣기|o pega el código|ou collez le code|oder Code einfügen
+Ketuk lagi untuk menimpa data|Tap again to overwrite data|再次点击以覆盖数据|もう一度タップしてデータを上書き|다시 탭하면 데이터를 덮어씁니다|Toca otra vez para sobrescribir|Touchez à nouveau pour écraser|Erneut tippen zum Überschreiben
+Data dengan nama yang sama di perangkat ini akan ditimpa.|Data with the same name on this device will be overwritten.|此设备上同名的数据将被覆盖。|この端末の同名のデータは上書きされます。|이 기기의 같은 이름 데이터는 덮어씌워집니다.|Los datos con el mismo nombre en este dispositivo se sobrescribirán.|Les données du même nom sur cet appareil seront écrasées.|Daten mit demselben Namen auf diesem Gerät werden überschrieben.
+Pembuat|Creator|作者|作者|제작자|Creador|Créateur|Ersteller
+Dibuat pada|Created on|创建于|作成日|제작일|Creado el|Créé le|Erstellt am
+12 Agustus 2026|August 12, 2026|2026年8月12日|2026年8月12日|2026년 8월 12일|12 de agosto de 2026|12 août 2026|12. August 2026
+Usia aplikasi|App age|应用年龄|アプリの経過日数|앱 사용 기간|Antigüedad de la app|Âge de l'application|App-Alter
+Total tools & game|Total tools & games|工具与游戏总数|ツール＆ゲーム合計|도구 및 게임 전체|Total de herramientas y juegos|Total outils et jeux|Tools & Spiele gesamt
+Kategori|Categories|分类|カテゴリ|카테고리|Categorías|Catégories|Kategorien
+Platform|Platform|平台|プラットフォーム|플랫폼|Plataforma|Plateforme|Plattform
+Salin Info Aplikasi|Copy App Info|复制应用信息|アプリ情報をコピー|앱 정보 복사|Copiar info de la app|Copier les infos de l'app|App-Infos kopieren
+Aplikasi Android (APK)|Android app (APK)|Android 应用 (APK)|Androidアプリ (APK)|안드로이드 앱 (APK)|App de Android (APK)|Application Android (APK)|Android-App (APK)
+Kumpulan tools, kalkulator, game, dan pelacak produktivitas dalam satu aplikasi.|A collection of tools, calculators, games, and productivity trackers in one app.|集工具、计算器、游戏和效率追踪于一体的应用。|ツール、計算機、ゲーム、生産性トラッカーを1つにまとめたアプリ。|도구, 계산기, 게임, 생산성 트래커를 한 앱에 모았습니다.|Herramientas, calculadoras, juegos y seguimiento de productividad en una sola app.|Outils, calculatrices, jeux et suivi de productivité réunis dans une seule application.|Tools, Rechner, Spiele und Produktivitäts-Tracker in einer App.
+Fitur pengecekan versi terbaru akan segera tersedia.|The latest-version check will be available soon.|最新版本检查功能即将推出。|最新バージョンの確認機能は近日公開予定です。|최신 버전 확인 기능이 곧 제공됩니다.|La comprobación de la última versión estará disponible pronto.|La vérification de la dernière version sera bientôt disponible.|Die Prüfung auf die neueste Version folgt bald.
+Versi terpasang 5.0.0|Installed version 5.0.0|已安装版本 5.0.0|インストール済みバージョン 5.0.0|설치된 버전 5.0.0|Versión instalada 5.0.0|Version installée 5.0.0|Installierte Version 5.0.0
+Versi 5.0.0|Version 5.0.0|版本 5.0.0|バージョン 5.0.0|버전 5.0.0|Versión 5.0.0|Version 5.0.0|Version 5.0.0
+Daily Tools|Daily Tools|日常工具|日常ツール|일상 도구|Herramientas diarias|Outils du quotidien|Alltags-Tools
+Produktivitas|Productivity|效率|生産性|생산성|Productividad|Productivité|Produktivität
+Pengetahuan|Knowledge|知识|知識|지식|Conocimiento|Connaissances|Wissen
+Komputer|Computer|计算机|コンピューター|컴퓨터|Informática|Informatique|Computer
+Sansekerta|Sanskrit|梵语|サンスクリット語|산스크리트어|Sánscrito|Sanskrit|Sanskrit
+Customization|Customization|个性化|カスタマイズ|맞춤 설정|Personalización|Personnalisation|Anpassung
+Kalkulator Ilmiah|Scientific Calculator|科学计算器|関数電卓|공학용 계산기|Calculadora científica|Calculatrice scientifique|Wissenschaftlicher Rechner
+Kalkulator Geometri|Geometry Calculator|几何计算器|図形電卓|기하 계산기|Calculadora de geometría|Calculatrice de géométrie|Geometrierechner
+Statistik|Statistics|统计|統計|통계|Estadísticas|Statistiques|Statistik
+Persentase|Percentage|百分比|パーセント|퍼센트|Porcentaje|Pourcentage|Prozent
+Diskon & Pajak|Discount & Tax|折扣与税费|割引と税|할인 및 세금|Descuento e impuestos|Remise et taxes|Rabatt & Steuer
+Cicilan Sederhana|Simple Installments|简易分期|かんたん分割払い|간단 할부|Cuotas simples|Mensualités simples|Einfache Raten
+Kalkulator Target Tabungan|Savings Goal Calculator|储蓄目标计算器|貯金目標計算機|저축 목표 계산기|Calculadora de meta de ahorro|Calculateur d'objectif d'épargne|Sparziel-Rechner
+Konversi Mata Uang|Currency Converter|货币换算|通貨換算|환율 변환|Conversor de divisas|Convertisseur de devises|Währungsrechner
+Generator Teks Aesthetic|Aesthetic Text Generator|美学文字生成器|おしゃれ文字ジェネレーター|감성 텍스트 생성기|Generador de texto estético|Générateur de texte esthétique|Ästhetischer Textgenerator
+Generator Nick Game|Game Nickname Generator|游戏昵称生成器|ゲーム名ジェネレーター|게임 닉네임 생성기|Generador de apodos de juego|Générateur de pseudos de jeu|Gaming-Nickname-Generator
+Konverter Format Gambar|Image Format Converter|图片格式转换器|画像形式変換|이미지 형식 변환기|Conversor de formato de imagen|Convertisseur de format d'image|Bildformat-Konverter
+Pembuat Stiker|Sticker Maker|贴纸制作器|ステッカーメーカー|스티커 메이커|Creador de stickers|Créateur de stickers|Sticker-Maker
+Video ke MP3|Video to MP3|视频转MP3|動画をMP3に変換|비디오를 MP3로|Vídeo a MP3|Vidéo vers MP3|Video zu MP3
+Download Video TikTok|Download TikTok Video|下载TikTok视频|TikTok動画をダウンロード|TikTok 영상 다운로드|Descargar video de TikTok|Télécharger une vidéo TikTok|TikTok-Video herunterladen
+Download Foto/Slide TikTok|Download TikTok Photo/Slides|下载TikTok图片/幻灯片|TikTok写真/スライドをダウンロード|TikTok 사진/슬라이드 다운로드|Descargar fotos/diapositivas de TikTok|Télécharger photos/diaporamas TikTok|TikTok-Fotos/Slides herunterladen
+Download Video/Reels Facebook & Instagram|Download Facebook & Instagram Video/Reels|下载Facebook和Instagram视频/Reels|Facebook・Instagram動画/Reelsをダウンロード|Facebook·Instagram 영상/릴스 다운로드|Descargar videos/Reels de Facebook e Instagram|Télécharger vidéos/Reels Facebook et Instagram|Facebook- & Instagram-Videos/Reels herunterladen
+Hitung Umur|Age Calculator|年龄计算|年齢計算|나이 계산|Calculadora de edad|Calculateur d'âge|Altersrechner
+Selisih Tanggal|Date Difference|日期差|日付の差|날짜 차이|Diferencia de fechas|Écart entre dates|Datumsdifferenz
+Hitung Hari Menuju Tanggal|Days Until Date|日期倒数|日付までの日数|날짜까지 남은 일수|Días hasta la fecha|Jours jusqu'à la date|Tage bis Datum
+Jam Dunia|World Clock|世界时钟|世界時計|세계 시계|Reloj mundial|Horloge mondiale|Weltuhr
+Satuan Waktu|Time Units|时间单位|時間の単位|시간 단위|Unidades de tiempo|Unités de temps|Zeiteinheiten
+Kalender|Calendar|日历|カレンダー|캘린더|Calendario|Calendrier|Kalender
+Alarm|Alarm|闹钟|アラーム|알람|Alarma|Alarme|Wecker
+Tebak Angka|Guess the Number|猜数字|数字当て|숫자 맞히기|Adivina el número|Devine le nombre|Zahlenraten
+Tebak Negara|Guess the Country|猜国家|国当て|나라 맞히기|Adivina el país|Devine le pays|Länderraten
+Batu Gunting Kertas|Rock Paper Scissors|石头剪刀布|じゃんけん|가위바위보|Piedra, papel o tijera|Pierre-feuille-ciseaux|Schere, Stein, Papier
+Acak Kata|Word Scramble|单词重组|単語並べ替え|단어 섞기|Palabras revueltas|Mots mélangés|Wörter-Salat
+Terbang Seru|Fun Flight|欢乐飞行|たのしいフライト|신나는 비행|Vuelo divertido|Vol amusant|Spaßflug
+Hutan Petualangan|Adventure Forest|冒险森林|冒険の森|모험의 숲|Bosque de aventuras|Forêt d'aventures|Abenteuerwald
+Kebun Permen Ajaib|Magic Candy Garden|魔法糖果园|魔法のキャンディガーデン|마법 사탕 정원|Jardín de caramelos mágicos|Jardin de bonbons magiques|Magischer Bonbongarten
+Bola Gacor|Lucky Ball|幸运球|ラッキーボール|럭키 볼|Bola de la suerte|Boule chanceuse|Glücksball
+Ular Neon|Neon Snake|霓虹蛇|ネオンスネーク|네온 뱀|Serpiente neón|Serpent néon|Neon-Schlange
+Roket vs Asteroid|Rocket vs Asteroid|火箭对小行星|ロケット vs 小惑星|로켓 vs 소행성|Cohete vs asteroide|Fusée contre astéroïde|Rakete gegen Asteroid
+Petualangan Peri Bintang|Star Fairy Adventure|星星精灵大冒险|星の妖精の冒険|별 요정의 모험|Aventura del hada estelar|Aventure de la fée étoilée|Sternenfee-Abenteuer
+Lapak Pasar Malam|Night Market Stall|夜市摊位|夜市の屋台|야시장 가판대|Puesto del mercado nocturno|Stand du marché nocturne|Nachtmarktstand
+Loncat Awan|Cloud Jump|跳云|くもジャンプ|구름 점프|Salto de nubes|Saut de nuages|Wolkensprung
+Slice Buah|Fruit Slice|切水果|フルーツスライス|과일 자르기|Corta frutas|Tranche de fruits|Obst-Schnitt
+Teka-Teki Pipa|Pipe Puzzle|水管谜题|パイプパズル|파이프 퍼즐|Puzle de tuberías|Casse-tête de tuyaux|Rohrpuzzle
+Ludo Raja|Ludo King|飞行棋之王|ルドキング|루도 킹|Ludo Rey|Ludo Roi|Ludo-König
+Salon Cantik|Beauty Salon|美丽沙龙|ビューティーサロン|뷰티 살롱|Salón de belleza|Salon de beauté|Schönheitssalon
+Cuaca|Weather|天气|天気|날씨|Clima|Météo|Wetter
+Jadwal Sholat|Prayer Times|祈祷时间|礼拝時間|예배 시간|Horarios de oración|Horaires de prière|Gebetszeiten
+Pengingat Minum Air|Water Reminder|喝水提醒|水分補給リマインダー|물 마시기 알림|Recordatorio de agua|Rappel d'hydratation|Trinkerinnerung
+Hitung Persen Kuota|Data Quota Percentage|流量百分比|データ残量の割合|데이터 비율 계산|Porcentaje de cuota|Pourcentage de quota|Kontingent-Prozent
+Catatan Keuangan|Finance Notes|财务记录|家計メモ|가계부|Notas financieras|Notes financières|Finanznotizen
+Kompres & Resize Gambar|Compress & Resize Images|压缩和调整图片大小|画像の圧縮とリサイズ|이미지 압축 및 크기 조정|Comprimir y redimensionar imágenes|Compresser et redimensionner les images|Bilder komprimieren & skalieren
+Gambar ke PDF|Image to PDF|图片转PDF|画像をPDFに変換|이미지를 PDF로|Imagen a PDF|Image vers PDF|Bild zu PDF
+Angka ke Terbilang|Number to Words|数字转文字|数字を文字に変換|숫자를 글자로|Número a letras|Nombre en lettres|Zahl in Worten
+Pembagi Tagihan|Bill Splitter|账单分摊|割り勘計算|더치페이 계산|Dividir cuenta|Partage d'addition|Rechnungsteiler
+Kirim WhatsApp Tanpa Simpan Kontak|Send WhatsApp Without Saving Contact|无需保存联系人发送WhatsApp|連絡先を保存せずにWhatsAppを送信|연락처 저장 없이 WhatsApp 보내기|Enviar WhatsApp sin guardar contacto|Envoyer WhatsApp sans enregistrer le contact|WhatsApp senden ohne Kontakt zu speichern
+Daftar Belanja|Shopping List|购物清单|買い物リスト|쇼핑 목록|Lista de compras|Liste de courses|Einkaufsliste
+Perencana Belanja|Shopping Planner|购物计划|買い物プランナー|쇼핑 플래너|Planificador de compras|Planificateur de courses|Einkaufsplaner
+Kalkulator Harga Jual & Margin|Selling Price & Margin Calculator|售价与利润率计算器|販売価格・利益率計算機|판매가·마진 계산기|Calculadora de precio y margen|Calculateur de prix de vente et marge|Verkaufspreis- & Margenrechner
+Kalkulator Gaji & Lembur|Salary & Overtime Calculator|工资与加班计算器|給与・残業計算機|급여·초과근무 계산기|Calculadora de salario y horas extra|Calculateur de salaire et heures sup.|Gehalts- & Überstundenrechner
+Kalkulator Kalori & BMI|Calorie & BMI Calculator|卡路里与BMI计算器|カロリー・BMI計算機|칼로리·BMI 계산기|Calculadora de calorías e IMC|Calculateur de calories et IMC|Kalorien- & BMI-Rechner
+Statistik Pemakaian|Usage Statistics|使用统计|利用統計|사용 통계|Estadísticas de uso|Statistiques d'utilisation|Nutzungsstatistik
+Tentang Aplikasi|About the App|关于应用|アプリについて|앱 정보|Acerca de la app|À propos de l'application|Über die App
+Cerita Misteri|Mystery Stories|神秘故事|ミステリー小説|미스터리 이야기|Historias de misterio|Histoires mystérieuses|Mysteriöse Geschichten
+Kisah Tempat Misterius|Mysterious Places|神秘地点故事|謎めいた場所の物語|미스터리한 장소 이야기|Lugares misteriosos|Lieux mystérieux|Geheimnisvolle Orte
+Mode Gelap/Terang|Dark/Light Mode|深色/浅色模式|ダーク/ライトモード|다크/라이트 모드|Modo oscuro/claro|Mode sombre/clair|Dunkel-/Hellmodus
+Warna Aksen|Accent Color|强调色|アクセントカラー|강조 색상|Color de acento|Couleur d'accentuation|Akzentfarbe
+Ganti Background|Change Background|更换背景|背景を変更|배경 변경|Cambiar fondo|Changer l'arrière-plan|Hintergrund ändern
+Tema Siap Pakai|Ready-made Themes|现成主题|おまかせテーマ|기본 제공 테마|Temas predefinidos|Thèmes prêts à l'emploi|Fertige Designs
+Ganti Font|Change Font|更换字体|フォントを変更|글꼴 변경|Cambiar fuente|Changer la police|Schriftart ändern
+Ganti Animasi Loading|Change Loading Animation|更换加载动画|ロード画面を変更|로딩 애니메이션 변경|Cambiar animación de carga|Changer l'animation de chargement|Ladeanimation ändern
+Gaya Bottom Bar|Bottom Bar Style|底部栏样式|ボトムバーのスタイル|하단 바 스타일|Estilo de barra inferior|Style de la barre inférieure|Stil der unteren Leiste
+Gaya Beranda|Home Style|主页样式|ホームのスタイル|홈 스타일|Estilo de inicio|Style d'accueil|Startseiten-Stil
+Ganti Ikon Aplikasi|Change App Icon|更换应用图标|アプリアイコンを変更|앱 아이콘 변경|Cambiar icono de la app|Changer l'icône de l'application|App-Symbol ändern
+Fakta Unik Tentang Hewan|Fun Animal Facts|动物趣闻|動物のおもしろ知識|동물 흥미로운 사실|Datos curiosos de animales|Faits insolites sur les animaux|Spannende Tierfakten
+Nama Latin|Latin Names|拉丁学名|ラテン語名|라틴어 이름|Nombres latinos|Noms latins|Lateinische Namen
+Tokoh Penemu & Penemuannya|Inventors & Their Inventions|发明家及其发明|発明家と発明|발명가와 발명품|Inventores e inventos|Inventeurs et inventions|Erfinder & ihre Erfindungen
+Negara & Bendera|Countries & Flags|国家与国旗|国と国旗|국가와 국기|Países y banderas|Pays et drapeaux|Länder & Flaggen
+Sejarah Singkat Dunia|Brief World History|世界简史|世界史概説|세계사 요약|Breve historia del mundo|Brève histoire du monde|Kurze Weltgeschichte
+Fakta Sains Menarik|Interesting Science Facts|有趣的科学知识|おもしろ科学知識|흥미로운 과학 상식|Datos científicos interesantes|Faits scientifiques intéressants|Spannende Wissenschaftsfakten
+Tabel Periodik|Periodic Table|元素周期表|周期表|주기율표|Tabla periódica|Tableau périodique|Periodensystem
+Planet & Tata Surya|Planets & Solar System|行星与太阳系|惑星と太陽系|행성과 태양계|Planetas y sistema solar|Planètes et système solaire|Planeten & Sonnensystem
+Kuis Pengetahuan Umum|General Knowledge Quiz|常识问答|一般常識クイズ|일반 상식 퀴즈|Cuestionario de cultura general|Quiz de culture générale|Allgemeinwissen-Quiz
+Tes Kecepatan Mengetik|Typing Speed Test|打字速度测试|タイピング速度テスト|타자 속도 테스트|Prueba de velocidad de escritura|Test de vitesse de frappe|Tipp-Geschwindigkeitstest
+Cek Kekuatan Password|Password Strength Check|密码强度检测|パスワード強度チェック|비밀번호 강도 확인|Verificar seguridad de contraseña|Vérifier la force du mot de passe|Passwortstärke prüfen
+Islam|Islam|伊斯兰教|イスラム教|이슬람교|Islam|Islam|Islam
+Kristen Katolik|Catholic Christianity|天主教|カトリック|가톨릭|Cristianismo católico|Christianisme catholique|Katholisches Christentum
+Kristen Protestan|Protestant Christianity|基督教新教|プロテスタント|개신교|Cristianismo protestante|Christianisme protestant|Protestantisches Christentum
+Hindu|Hinduism|印度教|ヒンドゥー教|힌두교|Hinduismo|Hindouisme|Hinduismus
+Buddha|Buddhism|佛教|仏教|불교|Budismo|Bouddhisme|Buddhismus
+Konghucu|Confucianism|儒教|儒教|유교|Confucianismo|Confucianisme|Konfuzianismus
+Langkah Pertama|First Steps|第一步|はじめの一歩|첫걸음|Primeros pasos|Premiers pas|Erste Schritte
+Kolektor Tools|Tool Collector|工具收藏家|ツールコレクター|도구 수집가|Coleccionista de herramientas|Collectionneur d'outils|Tool-Sammler
+Konsisten|Consistent|持之以恒|コツコツ|꾸준함|Constante|Régulier|Beständig
+Seminggu Penuh|A Full Week|整整一周|まる一週間|일주일 완주|Una semana completa|Une semaine complète|Eine volle Woche
+Gamer Sejati|True Gamer|真正的玩家|真のゲーマー|진정한 게이머|Gamer de verdad|Vrai gamer|Echter Gamer
+Juara|Champion|冠军|チャンピオン|챔피언|Campeón|Champion|Champion
+Pencatat|Note Taker|记录者|記録係|기록가|Anotador|Preneur de notes|Notizen-Profi
+Produktif|Productive|高效|生産的|생산적|Productivo|Productif|Produktiv
+Sebulan Penuh|A Full Month|整整一个月|まる一ヶ月|한 달 완주|Un mes completo|Un mois complet|Ein voller Monat`;
+const I18N = {lang:'id', dict:null, cache:{}, pend:{}, queue:[], inflight:0, mt:0, fail:0, todo:new Set(), tmr:null, saveT:null};
+function i18nNorm(t){ return String(t).replace(/\s+/g,' ').trim(); }
+function i18nBuild(){
+  const idx = I18N_LANGS.indexOf(I18N.lang), d = Object.create(null);
+  I18N_RAW.split('\n').forEach(l=>{ const p = l.split('|'); if(p.length >= 8 && p[idx+1]) d[p[0].trim()] = p[idx+1].trim(); });
+  I18N.dict = d;
+  try{ I18N.cache = JSON.parse(localStorage.getItem('i18nc_'+I18N.lang) || '{}') || {}; }catch(e){ I18N.cache = {}; }
+}
+function i18nSave(){
+  clearTimeout(I18N.saveT);
+  I18N.saveT = setTimeout(()=>{
+    try{
+      if(Object.keys(I18N.cache).length > 4000) I18N.cache = {};
+      localStorage.setItem('i18nc_'+I18N.lang, JSON.stringify(I18N.cache));
+    }catch(e){ I18N.cache = {}; }
+  }, 1500);
+}
+function i18nMtOk(){
+  const p = (typeof currentPage === 'string' ? currentPage : '') || '';
+  return !/^(chat-|inbox|new-chat|user-)/.test(p) && !/note|todo|habit|keuangan|belanja|bookmark|catatan|chat/i.test(p);
+}
+function i18nLookup(key){ return I18N.dict[key] || I18N.cache[key] || null; }
+function i18nPump(){
+  while(I18N.inflight < 3 && I18N.queue.length && I18N.mt < 700 && I18N.fail < 8){
+    const key = I18N.queue.shift(); I18N.inflight++; I18N.mt++;
+    fetch(I18N_MT_URL + '&tl=' + I18N_GT[I18N.lang] + '&q=' + encodeURIComponent(key))
+      .then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+      .then(j=>{
+        const tr = (j && j[0] ? j[0].map(x=>x && x[0] ? x[0] : '').join('') : '').trim();
+        if(tr){ I18N.cache[key] = tr; i18nSave(); i18nApplyPending(key, tr); }
+      })
+      .catch(()=>{ I18N.fail++; })
+      .finally(()=>{ I18N.inflight--; delete I18N.pend[key]; i18nPump(); });
+  }
+}
+function i18nApplyPending(key, tr){
+  (I18N.pend[key] || []).forEach(t=>{
+    if(t.n){
+      if(!t.n.isConnected || i18nNorm(t.n.nodeValue) !== key) return;
+      i18nSetText(t.n, tr);
+    }else if(t.e){
+      if(!t.e.isConnected || i18nNorm(t.e.getAttribute(t.a)||'') !== key) return;
+      i18nSetAttr(t.e, t.a, tr);
+    }
+  });
+}
+function i18nSetText(n, tr){
+  const raw = n.nodeValue, lead = (raw.match(/^\s*/)||[''])[0], trail = (raw.match(/\s*$/)||[''])[0];
+  n.nodeValue = lead + tr + trail; n._i18t = n.nodeValue;
+}
+function i18nSetAttr(e, a, tr){
+  e._i18a = e._i18a || {}; e.setAttribute(a, tr); e._i18a[a] = tr;
+}
+function i18nWant(key){
+  if(!key || key.length > 500 || !/\p{L}/u.test(key)) return false;
+  if(/\d{1,2}[:.]\d{2}/.test(key)) return false;
+  return true;
+}
+function i18nTarget(key, tgt){
+  const tr = i18nLookup(key);
+  if(tr){ tgt.n ? i18nSetText(tgt.n, tr) : i18nSetAttr(tgt.e, tgt.a, tr); return; }
+  if(!i18nMtOk() || I18N.fail >= 8 || I18N.mt >= 700) return;
+  if(I18N.pend[key]){ I18N.pend[key].push(tgt); return; }
+  I18N.pend[key] = [tgt]; I18N.queue.push(key); i18nPump();
+}
+function i18nText(n){
+  if(n._i18t !== undefined && n.nodeValue === n._i18t) return;
+  const p = n.parentElement; if(!p || p.closest(I18N_SKIP)) return;
+  const key = i18nNorm(n.nodeValue);
+  if(!i18nWant(key)) return;
+  i18nTarget(key, {n});
+}
+function i18nAttrs(e){
+  ['placeholder','title','aria-label'].forEach(a=>{
+    const v = e.getAttribute(a); if(!v) return;
+    if(e._i18a && e._i18a[a] === v) return;
+    if(e.closest(I18N_SKIP) && e.tagName !== 'INPUT' && e.tagName !== 'TEXTAREA') return;
+    const key = i18nNorm(v); if(!i18nWant(key)) return;
+    i18nTarget(key, {e, a});
+  });
+}
+function i18nWalk(root){
+  if(root.nodeType === 3){ i18nText(root); return; }
+  if(root.nodeType !== 1) return;
+  if(root.matches && root.matches('script,style')) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let n; while((n = w.nextNode())) i18nText(n);
+  i18nAttrs(root);
+  root.querySelectorAll && root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(i18nAttrs);
+}
+function i18nFlush(){
+  I18N.tmr = null;
+  const list = Array.from(I18N.todo); I18N.todo.clear();
+  list.forEach(n=>{ try{ i18nWalk(n); }catch(e){} });
+}
+function i18nInit(){
+  const l = ((DB.get('locale', {}) || {}).lang) || 'id';
+  if(l === 'id' || I18N_LANGS.indexOf(l) < 0) return;
+  I18N.lang = l; i18nBuild();
+  document.documentElement.lang = l;
+  const go = ()=>{
+    new MutationObserver(ms=>{
+      ms.forEach(m=>{
+        if(m.type === 'characterData') I18N.todo.add(m.target);
+        else if(m.type === 'attributes') I18N.todo.add(m.target);
+        else m.addedNodes.forEach(n=>I18N.todo.add(n));
+      });
+      if(!I18N.tmr) I18N.tmr = setTimeout(i18nFlush, 40);
+    }).observe(document.body, {childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:['placeholder','title','aria-label']});
+    I18N.todo.add(document.body); I18N.tmr = setTimeout(i18nFlush, 40);
+  };
+  if(document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+}
+try{ i18nInit(); }catch(e){ console.warn('i18n gagal:', e); }
 
 /* ===== Periksa Pembaruan (isi menyusul) ===== */
 function renderPeriksaPembaruan(){
