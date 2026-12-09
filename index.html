@@ -8800,6 +8800,8 @@ function render(){
     else if(currentPage === 'pengaturan-tampilan') html = renderPengaturanTampilan();
     else if(currentPage === 'pengaturan-privasi') html = renderPengaturanPrivasi();
     else if(currentPage === 'pengaturan-bahasa') html = renderPengaturanBahasa();
+    else if(currentPage === 'pengaturan-cadangan') html = renderPengaturanCadangan();
+    else if(currentPage === 'pengaturan-tentang') html = renderPengaturanTentang();
     else if(currentPage === 'periksa-pembaruan') html = renderPeriksaPembaruan();
     else if(currentPage === 'skor-game') html = renderSkorGame();
     else if(currentPage === 'akun-keamanan') html = renderAkunKeamanan();
@@ -12242,10 +12244,10 @@ function renderPengaturanAkun(){
     <div class="np-menu">
       <div class="np-row np-set" onclick="nav('pengaturan-tampilan')"><span class="np-ic">${NP_DISPSVG}</span><div class="np-tx"><b>Tampilan</b><span>Mode, warna, tema, font & gaya aplikasi</span></div><em>›</em></div>
       <div class="np-row np-set" onclick="nav('akun-keamanan')"><span class="np-ic">${NP_SECSVG}</span><div class="np-tx"><b>Keamanan Akun</b><span>Email & ganti password</span></div><em>›</em></div>
-      <div class="np-row np-set" onclick="nav('tool-backup')"><span class="np-ic">${npGIco('bk','#38bdf8','#2563eb','<path d="M15 19h17l-4.500-4.500M33 29H16l4.500 4.500" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>')}</span><div class="np-tx"><b>Cadangkan & Pulihkan</b><span>Simpan atau kembalikan data aplikasi</span></div><em>›</em></div>
+      <div class="np-row np-set" onclick="nav('pengaturan-cadangan')"><span class="np-ic">${npGIco('bk','#38bdf8','#2563eb','<path d="M15 19h17l-4.500-4.500M33 29H16l4.500 4.500" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>')}</span><div class="np-tx"><b>Cadangkan & Pulihkan</b><span>Simpan atau kembalikan data aplikasi</span></div><em>›</em></div>
       <div class="np-row np-set" onclick="nav('pengaturan-privasi')"><span class="np-ic">${npGIco('pv','#a78bfa','#6d28d9','<path d="M9 24s5.500-9 15-9 15 9 15 9-5.500 9-15 9S9 24 9 24z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="24" r="4.200" fill="#fff"/>')}</span><div class="np-tx"><b>Privasi</b><span>Status online & papan skor</span></div><em>›</em></div>
       <div class="np-row np-set" onclick="nav('pengaturan-bahasa')"><span class="np-ic">${npGIco('bh','#34d399','#047857','<circle cx="24" cy="24" r="12" fill="none" stroke="#fff" stroke-width="3"/><ellipse cx="24" cy="24" rx="5.500" ry="12" fill="none" stroke="#fff" stroke-width="2.600"/><path d="M12 24h24" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/>')}</span><div class="np-tx"><b>Bahasa dan Wilayah</b><span>Bahasa, zona waktu & format</span></div><em>›</em></div>
-      <div class="np-row np-set" onclick="nav('tool-about')"><span class="np-ic">${npGIco('tt','#fb923c','#dc2626','<circle cx="24" cy="24" r="12" fill="none" stroke="#fff" stroke-width="3"/><path d="M24 22.500v8" stroke="#fff" stroke-width="3.200" stroke-linecap="round"/><circle cx="24" cy="17.200" r="2" fill="#fff"/>')}</span><div class="np-tx"><b>Tentang SANN Toolbox</b><span>Versi, pembuat & info aplikasi</span></div><em>›</em></div>
+      <div class="np-row np-set" onclick="nav('pengaturan-tentang')"><span class="np-ic">${npGIco('tt','#fb923c','#dc2626','<circle cx="24" cy="24" r="12" fill="none" stroke="#fff" stroke-width="3"/><path d="M24 22.500v8" stroke="#fff" stroke-width="3.200" stroke-linecap="round"/><circle cx="24" cy="17.200" r="2" fill="#fff"/>')}</span><div class="np-tx"><b>Tentang SANN Toolbox</b><span>Versi, pembuat & info aplikasi</span></div><em>›</em></div>
       <div class="np-row np-set" onclick="nav('periksa-pembaruan')"><span class="np-ic">${npGIco('up','#f472b6','#be185d','<path d="M34 24a10 10 0 1 1-3.200-7.300" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M34.500 12.500v7h-7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>')}</span><div class="np-tx"><b>Periksa Pembaruan</b><span>Cek versi terbaru aplikasi</span></div><em>›</em></div>
     </div>`;
 }
@@ -12309,6 +12311,210 @@ function renderPengaturanBahasa(){
     <h3 class="np-sec">Format wilayah</h3>
     <div class="np-row pv-r"><div class="np-tx"><b>Indonesia</b><span>${contoh}</span></div></div>
     <p class="pv-note">Pilihan ini disimpan di perangkat. Terjemahan bahasa lain dan penerapan zona waktu ke semua fitur akan ditambahkan bertahap.</p>`;
+}
+
+
+/* ===== Cadangkan & Pulihkan (halaman Pengaturan sendiri) ===== */
+const PC_CSS = '<style>'
++ '.pc-st{display:flex;align-items:center;gap:13px;padding:14px;border-radius:20px;background:var(--surface);border:1px solid var(--border);margin-top:4px}'
++ '.pc-st .ic{width:50px;height:50px;border-radius:16px;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#38bdf8,#2563eb)}'
++ '.pc-st .tx{flex:1;min-width:0}.pc-st .tx span{display:block;font-size:11.5px;color:var(--muted)}.pc-st .tx b{display:block;font-size:14.5px;margin-top:1px}'
++ '.pc-st .sz{text-align:right;font-size:11px;color:var(--muted);line-height:1.5}.pc-st .sz b{display:block;font-size:13px;color:var(--text)}'
++ '.pc-tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}'
++ '.pc-tab{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 8px 14px;border-radius:20px;background:var(--surface);border:2px solid var(--border);color:var(--muted);font:inherit;font-size:13px;font-weight:800;cursor:pointer}'
++ '.pc-tab .ci{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--surface2);color:var(--text)}'
++ '.pc-tab.on{border-color:var(--accent);color:var(--text)}.pc-tab.on .ci{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-end))}'
++ '.pc-box{padding:14px;border-radius:20px;background:var(--surface);border:1px solid var(--border);margin-bottom:10px}'
++ '.pc-box h4{margin:0 0 3px;font-size:14px}.pc-box p{margin:0 0 11px;font-size:12px;line-height:1.5;color:var(--muted)}'
++ '.pc-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;padding:12px;border-radius:14px;border:0;font:800 13.5px var(--font-body,inherit);cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-end))}'
++ '.pc-btn.alt{color:var(--text);background:var(--surface2);border:1px solid var(--border)}.pc-btn[disabled]{opacity:.45;pointer-events:none}.pc-btn.warn{background:linear-gradient(135deg,#f59e0b,#ef4444)}'
++ '.pc-btn+.pc-btn{margin-top:8px}'
++ '.pc-ta{width:100%;box-sizing:border-box;height:84px;border-radius:12px;border:1px solid var(--border);background:var(--surface2);color:var(--text);padding:10px;font:10.5px monospace;resize:none;margin-top:10px}'
++ '.pc-nt{font-size:11.5px;line-height:1.5;color:var(--muted);margin-top:8px}.pc-nt.ok{color:#22c55e}'
++ '.pc-or{display:flex;align-items:center;gap:10px;margin:12px 0 2px;font-size:11px;color:var(--muted)}.pc-or:before,.pc-or:after{content:"";flex:1;height:1px;background:var(--border)}'
++ '</style>';
+const PC_I = {
+  save:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>',
+  load:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>',
+  cloud:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.500 4.500 0 0 1-.6-8.960A6 6 0 0 1 18 10.500 3.800 3.800 0 0 1 17 18z"/><path d="M12 11v5M9.800 13.800L12 11l2.200 2.800" opacity=".9"/></svg>',
+  file:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.100" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
+  copy:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.100" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.500"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',
+  share:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.100" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5.500" r="2.500"/><circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="18.500" r="2.500"/><path d="M8.300 10.800l7.400-4M8.300 13.200l7.400 4"/></svg>',
+  ok:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>'
+};
+let _pcTab = 'b', _pcPending = null, _pcConfirmT = null;
+function pcStats(){
+  let n=0, len=0;
+  try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k && k.startsWith('sann_')){ n++; len += k.length + (localStorage.getItem(k)||'').length; } } }catch(e){}
+  return {n, len, kb: len>1024 ? (len/1024).toFixed(1)+' KB' : len+' B'};
+}
+function pcLastTxt(){
+  const t = DB.get('lastBackup', 0);
+  return t ? new Date(t).toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : 'Belum pernah';
+}
+function renderPengaturanCadangan(){
+  _pcPending = null;
+  const st = pcStats();
+  const tab = (k, ic, t)=>`<button class="pc-tab${_pcTab===k?' on':''}" onclick="pcTab('${k}')"><span class="ci">${ic}</span>${t}</button>`;
+  const panelB = `
+    <div class="pc-box"><h4>Simpan ke file</h4><p>Unduh semua datamu jadi satu file .json, lalu simpan di tempat aman.</p>
+      <button class="pc-btn" onclick="pcFile()">${PC_I.file} Simpan File Cadangan</button></div>
+    <div class="pc-box"><h4>Salin sebagai kode</h4><p>Cocok untuk pindah ke HP lain: salin kodenya, lalu tempel di tab Pulihkan.</p>
+      <button class="pc-btn alt" onclick="pcCopy()">${PC_I.copy} Salin Kode</button>
+      <button class="pc-btn alt" onclick="pcShare()">${PC_I.share} Bagikan Kode</button>
+      <textarea id="pcOut" class="pc-ta" readonly onfocus="this.select()" placeholder="Kode cadangan akan muncul di sini"></textarea>
+      <div class="pc-nt" id="pcOutNt"></div></div>`;
+  const panelR = `
+    <div class="pc-box"><h4>Pilih file cadangan</h4><p>Pilih file .json hasil Simpan File Cadangan.</p>
+      <label class="pc-btn alt" for="pcFileIn" style="cursor:pointer">${PC_I.file} Pilih File</label>
+      <input type="file" id="pcFileIn" accept=".json,application/json" style="display:none" onchange="pcPick(this)">
+      <div class="pc-or">atau tempel kode</div>
+      <textarea id="pcIn" class="pc-ta" placeholder="Tempel kode cadangan di sini" oninput="pcCheck()"></textarea>
+      <div class="pc-nt" id="pcInNt">Kode akan diperiksa otomatis.</div>
+      <button class="pc-btn" id="pcGo" style="margin-top:10px" disabled onclick="pcRestore()">${PC_I.load} Pulihkan Sekarang</button>
+      <div class="pc-nt">Data dengan nama yang sama di perangkat ini akan ditimpa.</div></div>`;
+  return PC_CSS + `
+    <div class="back-link" onclick="nav('pengaturan-akun')">← Pengaturan</div>
+    <h1 class="page-title">Cadangkan & Pulihkan</h1>
+    <div class="pc-st"><div class="ic">${PC_I.cloud}</div>
+      <div class="tx"><span>Cadangan terakhir</span><b id="pcLast">${pcLastTxt()}</b></div>
+      <div class="sz"><b>${st.n} data</b>${st.kb}</div></div>
+    <div class="pc-tabs">${tab('b', PC_I.save, 'Cadangkan')}${tab('r', PC_I.load, 'Pulihkan')}</div>
+    ${_pcTab==='b' ? panelB : panelR}`;
+}
+function pcTab(t){ _pcTab = t; render(); }
+function pcCollect(){
+  const all = {};
+  for(let i=0;i<localStorage.length;i++){ const k = localStorage.key(i); if(k && k.startsWith('sann_')) all[k] = localStorage.getItem(k); }
+  try{ DB.set('lastBackup', Date.now()); }catch(e){}
+  const el = document.getElementById('pcLast'); if(el) el.textContent = pcLastTxt();
+  return all;
+}
+function pcFile(){
+  const json = JSON.stringify(pcCollect(), null, 2);
+  const filename = 'SANN Toolbox Backup.json';
+  if(window.AndroidDownloader && typeof window.AndroidDownloader.saveBase64 === 'function'){
+    window.AndroidDownloader.saveBase64(btoa(unescape(encodeURIComponent(json))), filename, 'application/json');
+  }else{
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([json], {type:'application/json'}));
+    a.download = filename; a.click();
+    toast('File cadangan diunduh');
+  }
+}
+async function pcCopy(){
+  const code = JSON.stringify(pcCollect());
+  const out = document.getElementById('pcOut'), nt = document.getElementById('pcOutNt');
+  if(out) out.value = code;
+  const ok = await sannCopyText(code);
+  if(ok){ if(nt){ nt.className = 'pc-nt ok'; nt.textContent = 'Tersalin ('+code.length.toLocaleString('id-ID')+' karakter). Tempel di tab Pulihkan pada perangkat tujuan.'; } toast('Kode cadangan disalin'); }
+  else if(out){ out.removeAttribute('readonly'); out.focus(); out.select(); if(nt){ nt.className = 'pc-nt'; nt.textContent = 'Salin otomatis diblokir. Kode sudah terpilih: tekan lama lalu pilih Salin.'; } }
+}
+async function pcShare(){
+  const code = JSON.stringify(pcCollect());
+  const out = document.getElementById('pcOut'); if(out) out.value = code;
+  if(navigator.share){
+    try{ await navigator.share({title:'SANN Toolbox Backup', text: code}); return; }
+    catch(e){ if(e && e.name === 'AbortError') return; }
+  }
+  toast('Bagikan tidak tersedia di sini, coba Salin Kode');
+}
+function pcSetPending(o){
+  _pcPending = o;
+  const nt = document.getElementById('pcInNt'), go = document.getElementById('pcGo');
+  if(go){ go.disabled = !o; go.className = 'pc-btn'; go.innerHTML = PC_I.load + ' Pulihkan Sekarang'; }
+  clearTimeout(_pcConfirmT);
+}
+function pcParse(txt){
+  try{
+    const o = JSON.parse(txt); const out = {}; let n = 0;
+    Object.keys(o).forEach(k=>{ if(k.indexOf('sann_') === 0 && typeof o[k] === 'string'){ out[k] = o[k]; n++; } });
+    return n ? out : null;
+  }catch(e){ return null; }
+}
+function pcCheck(){
+  const ta = document.getElementById('pcIn'), nt = document.getElementById('pcInNt'); if(!ta || !nt) return;
+  const v = ta.value.trim();
+  if(!v){ nt.className = 'pc-nt'; nt.textContent = 'Kode akan diperiksa otomatis.'; pcSetPending(null); return; }
+  const o = pcParse(v);
+  if(o){ nt.className = 'pc-nt ok'; nt.textContent = 'Kode valid: '+Object.keys(o).length+' data siap dipulihkan.'; pcSetPending(o); }
+  else{ nt.className = 'pc-nt'; nt.textContent = 'Kode belum valid atau tidak lengkap.'; pcSetPending(null); }
+}
+function pcPick(inp){
+  const f = inp.files && inp.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = ev=>{
+    const o = pcParse(String(ev.target.result||'')), nt = document.getElementById('pcInNt');
+    if(o){ if(nt){ nt.className = 'pc-nt ok'; nt.textContent = 'File valid: '+Object.keys(o).length+' data siap dipulihkan.'; } pcSetPending(o); }
+    else{ if(nt){ nt.className = 'pc-nt'; nt.textContent = 'File tidak valid.'; } pcSetPending(null); toast('File tidak valid'); }
+  };
+  rd.readAsText(f);
+}
+function pcRestore(){
+  if(!_pcPending) return;
+  const go = document.getElementById('pcGo');
+  if(go && !go.classList.contains('warn')){
+    go.classList.add('warn'); go.textContent = 'Ketuk lagi untuk menimpa data';
+    clearTimeout(_pcConfirmT); _pcConfirmT = setTimeout(()=>{ if(go){ go.classList.remove('warn'); go.innerHTML = PC_I.load + ' Pulihkan Sekarang'; } }, 4000);
+    return;
+  }
+  try{ Object.keys(_pcPending).forEach(k=>localStorage.setItem(k, _pcPending[k])); }
+  catch(e){ toast('Gagal memulihkan data'); return; }
+  toast('Data berhasil dipulihkan. Memuat ulang...');
+  setTimeout(()=>location.reload(), 1000);
+}
+
+/* ===== Tentang SANN Toolbox (halaman Pengaturan sendiri) ===== */
+const PT_VER = '5.0.0';
+const PT_CSS = '<style>'
++ '.pt-top{display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 6px 4px}'
++ '.pt-logo{position:relative;width:104px;height:104px;display:flex;align-items:center;justify-content:center}'
++ '.pt-logo:before{content:"";position:absolute;inset:0;border-radius:50%;border:2px dashed color-mix(in srgb,var(--accent) 55%,transparent);animation:ptSpin 18s linear infinite}'
++ '.pt-logo img{width:78px;height:78px;border-radius:22px;object-fit:cover;box-shadow:0 10px 24px -8px var(--accent)}'
++ '@keyframes ptSpin{to{transform:rotate(360deg)}}'
++ '.pt-nm{font:800 22px var(--font-display);margin-top:10px}'
++ '.pt-ver{margin-top:6px;padding:4px 13px;border-radius:99px;font-size:11.5px;font-weight:800;color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}'
++ '.pt-ds{font-size:12.5px;line-height:1.6;color:var(--muted);margin:12px 10px 0;max-width:340px}'
++ '.pt-list{margin-top:18px;border-radius:20px;background:var(--surface);border:1px solid var(--border);overflow:hidden}'
++ '.pt-r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;font-size:13px}.pt-r+.pt-r{border-top:1px solid var(--border)}'
++ '.pt-r span{color:var(--muted)}.pt-r b{text-align:right}'
++ '.pt-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;margin-top:14px;padding:12px;border-radius:14px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font:800 13px var(--font-body,inherit);cursor:pointer}'
++ '.pt-ft{text-align:center;font-size:11.5px;color:var(--muted);margin:16px 0 4px}'
++ '@media (prefers-reduced-motion:reduce){.pt-logo:before{animation:none}}'
++ '</style>';
+function ptInfo(){
+  const totalTools = CATS.reduce((a,c)=>a+c.tools.length,0);
+  const days = Math.max(0, Math.floor((Date.now() - new Date(2026,7,12).getTime())/86400000));
+  const apk = !!(window.AndroidDownloader);
+  return {totalTools, cats: CATS.length, days, plat: apk ? 'Aplikasi Android (APK)' : 'Web / PWA'};
+}
+function renderPengaturanTentang(){
+  const i = ptInfo();
+  const row = (k,v)=>`<div class="pt-r"><span>${k}</span><b>${v}</b></div>`;
+  return PT_CSS + `
+    <div class="back-link" onclick="nav('pengaturan-akun')">← Pengaturan</div>
+    <div class="pt-top">
+      <div class="pt-logo"><img src="./icon-192.png" alt="SANN Toolbox"></div>
+      <div class="pt-nm">SANN Toolbox</div>
+      <div class="pt-ver">Versi ${PT_VER}</div>
+      <p class="pt-ds">Kumpulan tools, kalkulator, game, dan pelacak produktivitas dalam satu aplikasi.</p>
+    </div>
+    <div class="pt-list">
+      ${row('Pembuat','Sandrian')}
+      ${row('Dibuat pada','12 Agustus 2026')}
+      ${row('Usia aplikasi', i.days.toLocaleString('id-ID')+' hari')}
+      ${row('Total tools & game', i.totalTools.toLocaleString('id-ID'))}
+      ${row('Kategori', i.cats)}
+      ${row('Platform', i.plat)}
+    </div>
+    <button class="pt-btn" onclick="ptCopy()">${PC_I.copy} Salin Info Aplikasi</button>
+    <div class="pt-ft">SANN Toolbox &copy; 2026 Sandrian</div>`;
+}
+async function ptCopy(){
+  const i = ptInfo();
+  const txt = 'SANN Toolbox v'+PT_VER+' | '+i.plat+' | '+i.totalTools+' tools & game | '+i.cats+' kategori';
+  const ok = await sannCopyText(txt);
+  toast(ok ? 'Info aplikasi disalin' : 'Gagal menyalin');
 }
 
 /* ===== Periksa Pembaruan (isi menyusul) ===== */
