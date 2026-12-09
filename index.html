@@ -3128,6 +3128,13 @@ html body[data-page="profil"] .np-top{display:flex;justify-content:space-between
   .np-pb{padding:0 14px 12px}.np-chips{margin-top:10px}.np-xp{margin-top:10px}
   .np-lay-center{margin-top:-44px;gap:8px}
 }
+.np-cam{display:flex;flex-direction:column;align-items:center;gap:3px}
+.np-bgb{height:46px;align-items:flex-end;justify-content:flex-start;padding:0 8px 6px;text-shadow:0 1px 3px rgba(0,0,0,.5);overflow:hidden}
+.np-bgl{font-size:10.5px}
+.np-duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.np-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:16px 10px 14px;border-radius:20px;background:var(--surface);border:1px solid var(--border);cursor:pointer;color:var(--text)}
+.np-card svg{filter:drop-shadow(0 8px 10px rgba(124,92,255,.3));margin-bottom:6px}
+.np-card b{font-size:14px}.np-card span{font-size:11px;color:var(--muted)}
 </style>
 
 </head>
@@ -8786,6 +8793,7 @@ function render(){
     else if(currentPage === 'search') html = renderSearch();
     else if(currentPage === 'profil') html = renderProfil();
     else if(currentPage === 'profil-setelan') html = renderProfilSetelan();
+    else if(currentPage === 'pengaturan-akun') html = renderPengaturanAkun();
     else if(currentPage === 'skor-game') html = renderSkorGame();
     else if(currentPage === 'akun-keamanan') html = renderAkunKeamanan();
     else if(currentPage === 'avatar-shop') html = renderAvatarShop();
@@ -12119,6 +12127,21 @@ const NP_COVERS = [
 ];
 const NP_ADMIN_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-label="Admin"><defs><linearGradient id="npadg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#ff9f1c"/></linearGradient></defs><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z" fill="url(#npadg)" stroke="rgba(0,0,0,.25)" stroke-width="1"/><path d="M12 7l1.5 3.1 3.4.5-2.5 2.4.6 3.4L12 14.7 9 16.4l.6-3.4L7.1 10.6l3.4-.5z" fill="#fff"/></svg>';
 const NP_USER_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-label="Pengguna"><circle cx="12" cy="12" r="11" fill="rgba(255,255,255,.22)"/><circle cx="12" cy="9.2" r="3.6" fill="#fff"/><path d="M5.2 19.2c1.2-3.3 3.8-4.9 6.8-4.9s5.6 1.6 6.8 4.9A10 10 0 0 1 12 22a10 10 0 0 1-6.8-2.8z" fill="#fff"/></svg>';
+const NP_BGS = [
+  ['Ikuti tema', null],
+  ['Ungu','linear-gradient(160deg,#2a1b6e,#6d2bd0 55%,#b53be0)'],
+  ['Biru','linear-gradient(160deg,#0b2a6b,#1d6fe0 55%,#38bdf8)'],
+  ['Hijau','linear-gradient(160deg,#064e3b,#0f9d75 55%,#34d399)'],
+  ['Jingga','linear-gradient(160deg,#7c2d12,#ea580c 55%,#fbbf24)'],
+  ['Merah muda','linear-gradient(160deg,#6b1245,#db2777 55%,#fb7185)'],
+  ['Malam','linear-gradient(160deg,#050816,#111a3d 55%,#2b2f6b)'],
+  ['Abu','linear-gradient(160deg,#18181b,#3f3f46 55%,#71717a)']
+];
+const NP_CAM = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1.3-2h6l1.3 2h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/></svg>';
+const NP_SECSVG = '<svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true"><defs><linearGradient id="npk1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#0f766e"/></linearGradient><radialGradient id="npk3" cx=".3" cy=".2" r=".9"><stop offset="0" stop-color="rgba(255,255,255,.55)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></radialGradient></defs><rect x="1" y="1" width="46" height="46" rx="15" fill="url(#npk1)"/><rect x="1" y="1" width="46" height="46" rx="15" fill="url(#npk3)"/><circle cx="24" cy="24" r="17.5" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.2" stroke-dasharray="2.5 3.5"/><path d="M24 9.5l11 4v8.2c0 7-4.6 12.2-11 14.8-6.4-2.6-11-7.8-11-14.8v-8.2z" fill="#fff"/><rect x="18.6" y="22.2" width="10.8" height="8.4" rx="2.2" fill="#0f766e"/><path d="M20.8 22.2v-2.4a3.2 3.2 0 0 1 6.4 0v2.4" fill="none" stroke="#0f766e" stroke-width="2" stroke-linecap="round"/><circle cx="24" cy="26.2" r="1.4" fill="#fff"/><path d="M39.5 7.5l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z" fill="#fff" opacity=".95"/><circle cx="8.5" cy="39.5" r="1.6" fill="#fff" opacity=".7"/></svg>';
+const NP_AVSVG = '<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><defs><linearGradient id="npa1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#7c3aed"/></linearGradient><radialGradient id="npa3" cx=".3" cy=".2" r=".9"><stop offset="0" stop-color="rgba(255,255,255,.5)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></radialGradient><clipPath id="npac"><rect x="2" y="2" width="60" height="60" rx="20"/></clipPath></defs><rect x="2" y="2" width="60" height="60" rx="20" fill="url(#npa1)"/><rect x="2" y="2" width="60" height="60" rx="20" fill="url(#npa3)"/><g clip-path="url(#npac)"><circle cx="32" cy="26" r="10" fill="#fff"/><path d="M12 62c1.5-12 9.5-18 20-18s18.500 6 20 18z" fill="#fff"/></g><path d="M52 8l1.2 3.2 3.2 1.2-3.2 1.2L52 16.800l-1.200-3.200-3.200-1.200 3.200-1.200z" fill="#fff" opacity=".95"/></svg>';
+const NP_BRSVG = '<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><defs><linearGradient id="npb1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#ec4899"/></linearGradient><radialGradient id="npb3" cx=".3" cy=".2" r=".9"><stop offset="0" stop-color="rgba(255,255,255,.5)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></radialGradient></defs><rect x="2" y="2" width="60" height="60" rx="20" fill="url(#npb1)"/><rect x="2" y="2" width="60" height="60" rx="20" fill="url(#npb3)"/><circle cx="32" cy="32" r="17" fill="none" stroke="#fff" stroke-width="5"/><circle cx="32" cy="32" r="22.500" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.600" stroke-dasharray="3 4"/><circle cx="32" cy="32" r="8.500" fill="rgba(255,255,255,.3)"/><path d="M32 12.500l2.200 2.200L32 16.900l-2.200-2.200z" fill="#fff"/><path d="M52 8l1.2 3.2 3.200 1.200-3.200 1.200L52 16.800l-1.200-3.200-3.200-1.200 3.200-1.200z" fill="#fff" opacity=".95"/></svg>';
+function npBg(){ const i = DB.get('pfBg', 0); return (typeof i==='number' && NP_BGS[i] && NP_BGS[i][1]) ? NP_BGS[i][1] : ''; }
 function npCover(){ const c = DB.get('pfCover', null); if(c && c.t==='img' && c.d) return 'url('+c.d+') center/cover no-repeat'; const i = (c && c.t==='preset' && NP_COVERS[c.i]) ? c.i : 0; return NP_COVERS[i]; }
 function npLayout(){ const l = DB.get('pfLayout','left'); return (l==='right'||l==='center') ? l : 'left'; }
 function npNick(){ return isAdminSession() ? (currentUsername()||'Sandrian') : (currentUsername()||'-'); }
@@ -12129,7 +12152,8 @@ function npCardHtml(o){
   const fs = n<=10?21 : n<=14?19 : n<=18?16.5 : n<=26?14.5 : 13;
   const rankNm = l=> l<5?'Pemula':l<10?'Penjelajah':l<20?'Petualang':l<35?'Ahli':'Legenda';
   const cv = npCover().replace(/"/g,'&quot;');
-  return `<div class="np-pc">
+  const bg = npBg();
+  return `<div class="np-pc"${bg?` style="background:${bg}"`:''}>
     <div class="np-bn" style="--cv:${cv}"><span class="np-tag">KARTU PEMAIN · SANN</span>${o.noGear?'':`<button class="np-gear" onclick="nav('profil-setelan')" aria-label="Pengaturan">${NP_GEAR}</button>`}</div>
     <div class="np-pb">
       <div class="np-m np-lay-${lay}">
@@ -12173,7 +12197,7 @@ function renderProfil(){
       ${npCardHtml({p,lv,pct})}
       ${pfWeekHtml(p)}
       <div class="np-menu">
-        <div class="np-row np-set" onclick="nav('profil-setelan')"><span class="np-ic">${NP_SETSVG}</span><div class="np-tx"><b>Pengaturan</b><span>Avatar, border, sampul & tata letak</span></div><em>›</em></div>
+        <div class="np-row np-set" onclick="nav('pengaturan-akun')"><span class="np-ic">${NP_SETSVG}</span><div class="np-tx"><b>Pengaturan</b><span>Keamanan akun</span></div><em>›</em></div>
       </div>
     </div><div class="np-r2">
       <div class="np-tabs"><button class="pf-tab on" data-t="skor" onclick="pfTab('skor')">Skor Semua Game (${rows.length})</button><button class="pf-tab" data-t="ach" onclick="pfTab('ach')">Achievement (${nUn}/${ACHIEVEMENTS.length})</button></div>
@@ -12184,11 +12208,20 @@ function renderProfil(){
   `;
 }
 /* ===== Halaman Pengaturan Profil ===== */
+function renderPengaturanAkun(){
+  return `
+    <div class="back-link" onclick="nav('profil')">← Profil</div>
+    <h1 class="page-title">Pengaturan</h1>
+    <div class="np-menu">
+      <div class="np-row np-set" onclick="nav('akun-keamanan')"><span class="np-ic">${NP_SECSVG}</span><div class="np-tx"><b>Keamanan Akun</b><span>Email & ganti password</span></div><em>›</em></div>
+    </div>`;
+}
 function renderProfilSetelan(){
   const p = getProfile(); const lv = calcLevel(p.xp);
   const pct = Math.min(100,(lv.cur/lv.need)*100);
   const cv = DB.get('pfCover', null); const lay = npLayout();
   const isImg = cv && cv.t==='img' && cv.d;
+  const curB = (()=>{const i=DB.get('pfBg',0);return (typeof i==='number'&&NP_BGS[i])?i:0;})();
   const curI = isImg ? -1 : ((cv && cv.t==='preset') ? cv.i : 0);
   const LAYS = [['left','Avatar kiri','<svg viewBox="0 0 60 34" width="60" height="34"><circle cx="12" cy="17" r="9" fill="currentColor"/><rect x="26" y="11" width="28" height="5" rx="2.5" fill="currentColor"/><rect x="26" y="20" width="18" height="4" rx="2" fill="currentColor" opacity=".5"/></svg>'],
     ['center','Avatar tengah','<svg viewBox="0 0 60 34" width="60" height="34"><circle cx="30" cy="10" r="8" fill="currentColor"/><rect x="16" y="21" width="28" height="5" rx="2.5" fill="currentColor"/><rect x="21" y="28" width="18" height="4" rx="2" fill="currentColor" opacity=".5"/></svg>'],
@@ -12200,17 +12233,20 @@ function renderProfilSetelan(){
     <h3 class="np-sec">Sampul</h3>
     <div class="np-cgrid" id="npCovers">
       ${NP_COVERS.map((g,i)=>`<button class="np-cv${i===curI?' on':''}" style="background:${g}" onclick="npSetCover(${i})" aria-label="Sampul ${i+1}"></button>`).join('')}
-      <label class="np-cv np-cup${isImg?' on':''}"${isImg?` style="background:url(${cv.d}) center/cover"`:''}><span>📷<br>Foto</span><input type="file" accept="image/*" hidden onchange="npUploadCover(this)"></label>
+      <label class="np-cv np-cup${isImg?' on':''}"${isImg?` style="background:url(${cv.d}) center/cover"`:''}><span class="np-cam">${NP_CAM}<span>Foto</span></span><input type="file" accept="image/*" hidden onchange="npUploadCover(this)"></label>
+    </div>
+    <h3 class="np-sec">Latar Kartu</h3>
+    <div class="np-cgrid" id="npBgs">
+      ${NP_BGS.map((b,i)=>`<button class="np-cv np-bgb${i===curB?' on':''}" style="background:${b[1]||'linear-gradient(160deg,color-mix(in srgb,var(--accent) 45%,#1a1048),var(--accent-end))'}" onclick="npSetBg(${i})"><span class="np-bgl">${b[0]}</span></button>`).join('')}
     </div>
     <h3 class="np-sec">Tata Letak</h3>
     <div class="np-lgrid" id="npLays">
       ${LAYS.map(l=>`<button class="np-lo${l[0]===lay?' on':''}" data-l="${l[0]}" onclick="npSetLayout('${l[0]}')">${l[2]}<span>${l[1]}</span></button>`).join('')}
     </div>
     <h3 class="np-sec">Avatar & Border</h3>
-    <div class="np-menu">
-      <div class="np-row" onclick="nav('avatar-shop')"><span class="np-ic">🧑</span><div class="np-tx"><b>Avatar</b><span>Ganti atau beli avatar</span></div><em>›</em></div>
-      <div class="np-row" onclick="nav('border-shop')"><span class="np-ic">⭕</span><div class="np-tx"><b>Border</b><span>Ganti atau beli border</span></div><em>›</em></div>
-      <div class="np-row" onclick="nav('akun-keamanan')"><span class="np-ic">🔒</span><div class="np-tx"><b>Keamanan Akun</b><span>Email & ganti password</span></div><em>›</em></div>
+    <div class="np-duo">
+      <div class="np-card" onclick="nav('avatar-shop')">${NP_AVSVG}<b>Avatar</b><span>Ganti atau beli avatar</span></div>
+      <div class="np-card" onclick="nav('border-shop')">${NP_BRSVG}<b>Border</b><span>Ganti atau beli border</span></div>
     </div>
   `;
 }
@@ -12222,9 +12258,12 @@ function npRefreshPrev(){
   const cv = DB.get('pfCover', null);
   const isImg = cv && cv.t==='img' && cv.d, curI = isImg ? -1 : ((cv && cv.t==='preset') ? cv.i : 0);
   document.querySelectorAll('#npCovers .np-cv').forEach((b,i)=>{ b.classList.toggle('on', b.classList.contains('np-cup') ? !!isImg : i===curI); });
+  const bi = DB.get('pfBg',0);
+  document.querySelectorAll('#npBgs .np-cv').forEach((b,i)=>b.classList.toggle('on', i===bi));
   const lay = npLayout();
   document.querySelectorAll('#npLays .np-lo').forEach(b=>b.classList.toggle('on', b.dataset.l===lay));
 }
+function npSetBg(i){ DB.set('pfBg',i); npRefreshPrev(); }
 function npSetCover(i){ DB.set('pfCover',{t:'preset',i:i}); npRefreshPrev(); }
 function npSetLayout(l){ DB.set('pfLayout',l); npRefreshPrev(); }
 function npUploadCover(inp){
