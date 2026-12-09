@@ -3037,6 +3037,80 @@ body.liquid.light #content :is(.card,.cat-card:not(.colored),.tool-row,.cz-fc,.c
 body.liquid.light :is(#bottomnav,#bnx :is(.bx-gb,.bx-cp,.bx2-ri,.bx2-wi,.bx2-pill,.bx2-pal)):not(.bx-act):not(.on):not(.act){background:linear-gradient(160deg,rgba(255,255,255,.85),rgba(255,255,255,.28) 55%,rgba(255,255,255,.6))!important;box-shadow:inset 0 2px 2px #fff,inset 0 -8px 14px -9px color-mix(in srgb,var(--accent) 80%,transparent),0 14px 28px -12px color-mix(in srgb,var(--accent) 60%,#1d2a5a)!important;}
 @media (prefers-reduced-motion:reduce){#liquidBg i{animation:none;}}
 </style>
+
+<style id="np-profil-css">
+/* ===== PROFIL BARU: Kartu Pemain + Sampul ===== */
+html body[data-page="profil"] .np-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.np-pill{padding:8px 14px;border-radius:99px;background:var(--surface);border:1px solid var(--border);color:var(--text);font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.np-cols{display:block}
+.np-pc{position:relative;overflow:hidden;border-radius:26px;color:#fff;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 45%,#1a1048),color-mix(in srgb,var(--accent-end) 80%,#3a1070) 60%,var(--accent-end));box-shadow:0 18px 40px -18px var(--accent-end)}
+.np-bn{position:relative;height:118px}
+.np-bn::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 82% 15%,rgba(255,255,255,.4),transparent 45%),repeating-linear-gradient(45deg,rgba(255,255,255,.08) 0 10px,transparent 10px 20px),linear-gradient(120deg,#ff7ab8,#d946ef 45%,var(--accent));-webkit-mask-image:linear-gradient(#000 0%,#000 30%,rgba(0,0,0,.55) 62%,transparent 100%);mask-image:linear-gradient(#000 0%,#000 30%,rgba(0,0,0,.55) 62%,transparent 100%)}
+.np-tag{position:absolute;left:16px;top:14px;font-size:10.5px;font-weight:800;letter-spacing:.14em;opacity:.95;text-shadow:0 1px 4px rgba(0,0,0,.3)}
+.np-gear{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:12px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.28);color:#fff;display:flex;align-items:center;justify-content:center;z-index:2;cursor:pointer;padding:0}
+.np-pb{padding:0 18px 18px}
+.np-m{display:flex;gap:14px;align-items:flex-end;margin-top:-52px;position:relative;z-index:1}
+.np-ring{position:relative;width:112px;height:112px;padding:4px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.np-ring::before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(#ffd166 calc(var(--p)*1%),rgba(255,255,255,.25) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3.5px))}
+.np-ring .avatar-frame{width:100px;height:100px;margin:0}
+.np-ring .avatar-frame .avatar-current-lg{width:84px;height:84px}
+.np-lvb{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);padding:2px 10px;border-radius:99px;font-size:11px;font-weight:800;color:#fff;white-space:nowrap;background:linear-gradient(135deg,var(--accent),var(--accent-end));border:2px solid #3b1d8a;z-index:3}
+.np-who{padding-bottom:8px;min-width:0}
+.np-who h1{font-size:21px;font-family:var(--font-display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0}
+.np-rk{font-size:12px;opacity:.88;margin-top:2px}
+.np-idn{font-size:11px;opacity:.7;margin-top:5px;font-family:ui-monospace,monospace}
+.np-xp{height:8px;border-radius:9px;background:rgba(255,255,255,.22);overflow:hidden;margin-top:16px}
+.np-xp i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#ffd166,#ff7a45)}
+.np-xt{display:flex;justify-content:space-between;font-size:11px;opacity:.85;margin-top:6px}
+.np-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.np-chips>div{text-align:center;padding:9px 4px;border-radius:14px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2)}
+.np-chips b{display:block;font-size:19px}.np-chips span{font-size:10px;opacity:.85}
+.np-chips .icon-img,.np-chips .icon-fallback{width:30px;height:30px;font-size:24px;margin:0 auto 2px;display:block;object-fit:contain}
+.np-chips .icon-fallback{display:none;text-align:center;line-height:30px}
+.np-fl{margin-top:12px;border-radius:20px;background:var(--surface);border:1px solid var(--border);padding:14px}
+.np-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-weight:800;font-size:14px;color:var(--text)}
+.np-gold{color:#ffc24b;font-size:12px}
+.np-wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.np-wk .d{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;font-weight:700;color:var(--muted)}
+.np-wk .d i{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13px;color:#fff;border:1.5px solid var(--border)}
+.np-wk .d.on i{background:linear-gradient(135deg,var(--accent),var(--accent-end));border-color:transparent}
+.np-wk .d.today i{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--accent2)}
+.np-wk .d.fut i{border-style:dashed;background:none}
+.np-menu{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.np-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--surface);border:1px solid var(--border);cursor:pointer;color:var(--text)}
+.np-ic{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;background:var(--surface2);flex-shrink:0}
+.np-row b{display:block;font-size:14px}.np-row span{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
+.np-row .np-ic{display:flex}.np-row .np-tx{flex:1;min-width:0}.np-row>em{font-style:normal;color:var(--muted);font-size:20px}
+.np-set .np-ic{background:none;width:42px;height:42px;overflow:visible}.np-set .np-ic svg{display:block;filter:drop-shadow(0 6px 8px rgba(124,92,255,.35))}
+.np-tabs{display:flex;gap:6px;padding:4px;border-radius:14px;background:var(--surface);border:1px solid var(--border);margin:18px 0 10px}
+.np-tabs .pf-tab{flex:1;padding:9px 4px;border-radius:10px;font:inherit;font-weight:800;font-size:12.5px;color:var(--muted);background:none;border:none;cursor:pointer}
+.np-tabs .pf-tab.on{background:linear-gradient(135deg,var(--accent),var(--accent-end));color:#fff}
+.np-r2 .pf-pane{display:none}.np-r2 .pf-pane.on{display:block}
+.np-sl{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--border);margin-bottom:6px;position:relative;overflow:hidden;cursor:pointer;color:var(--text)}
+.np-bar{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 22%,transparent),transparent)}
+.np-sl>*{position:relative}
+.np-r{width:22px;font-size:12px;font-weight:800;color:var(--muted);text-align:center}
+.np-r:first-child{font-size:16px}
+.np-nm{flex:1;font-size:13px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.np-sl b{font-size:14px}
+.np-ico{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;flex-shrink:0;font-size:20px}
+.np-ico .icon-img{width:100%;height:100%;object-fit:contain}
+.np-ico .icon-fallback{display:none;align-items:center;justify-content:center}
+.np-agrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.np-ac{border-radius:15px;background:var(--surface);border:1px solid var(--border);text-align:center;padding:10px 3px;filter:grayscale(1);opacity:.55;color:var(--text)}
+.np-ac.un{filter:none;opacity:1;border-color:color-mix(in srgb,var(--accent) 50%,var(--border))}
+.np-ac .np-ico{width:34px;height:34px;font-size:26px;margin-bottom:3px}
+.np-ac b{font-size:10px;display:block;margin-top:2px}
+.np-out{margin-top:22px;width:100%}
+@media(orientation:landscape) and (max-height:520px){
+  .np-cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:14px;align-items:start}
+  html body[data-page="profil"] .np-top{margin-bottom:8px}
+  .np-tabs{margin-top:0}
+  .np-bn{height:70px}.np-m{margin-top:-36px}
+  .np-ring{width:84px;height:84px}.np-ring .avatar-frame{width:76px;height:76px}.np-ring .avatar-frame .avatar-current-lg{width:64px;height:64px}
+  .np-who h1{font-size:18px}.np-pb{padding:0 14px 12px}.np-chips{margin-top:10px}.np-xp{margin-top:10px}
+}
+</style>
 </head>
 <body>
 <section id="seoInfo" style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">
@@ -12012,7 +12086,7 @@ function renderSkorGame(){
   `;
 }
 function renderProfil(){
-  try{ checkAchievements(); }catch(e){} // buka achievement yang sudah memenuhi syarat (mis. achievement baru)
+  try{ checkAchievements(); }catch(e){}
   const p = getProfile();
   const lv = calcLevel(p.xp);
   pruneGameScores();
@@ -12020,62 +12094,52 @@ function renderProfil(){
   const active = activeGameIds();
   const rows = Object.entries(scores).filter(([k])=>active.includes(k)).sort((a,b)=>b[1]-a[1]);
   const pct = Math.min(100,(lv.cur/lv.need)*100);
-  const medal = i=> i<3 ? ['<span class=rkb-1>1</span>','<span class=rkb-2>2</span>','<span class=rkb-3>3</span>'][i] : `<span class="pf-rank">${i+1}</span>`;
+  const mx = rows.length ? Math.max.apply(null, rows.map(r=>r[1])) || 1 : 1;
+  const nUn = Object.keys(p.unlocked||{}).length;
+  const rankNm = l=> l<5?'Pemula':l<10?'Penjelajah':l<20?'Petualang':l<35?'Ahli':'Legenda';
+  const GEAR = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+  const SETSVG = '<svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true"><defs><linearGradient id="npsg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a5cff"/><stop offset="1" stop-color="#3fa7ff"/></linearGradient><linearGradient id="npsg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dfe6ff"/></linearGradient><radialGradient id="npsg3" cx=".3" cy=".2" r=".9"><stop offset="0" stop-color="rgba(255,255,255,.55)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></radialGradient></defs><rect x="1" y="1" width="46" height="46" rx="15" fill="url(#npsg1)"/><rect x="1" y="1" width="46" height="46" rx="15" fill="url(#npsg3)"/><circle cx="24" cy="24" r="17.5" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.2" stroke-dasharray="2.5 3.5"/><g transform="translate(24 24) scale(1.28) translate(-12 -12)"><path d="M20.10 10.72 L22.55 11.00 L22.55 13.00 L20.10 13.28 L18.63 16.82 L20.17 18.76 L18.76 20.17 L16.82 18.63 L13.28 20.10 L13.00 22.55 L11.00 22.55 L10.72 20.10 L7.18 18.63 L5.24 20.17 L3.83 18.76 L5.37 16.82 L3.90 13.28 L1.45 13.00 L1.45 11.00 L3.90 10.72 L5.37 7.18 L3.83 5.24 L5.24 3.83 L7.18 5.37 L10.72 3.90 L11.00 1.45 L13.00 1.45 L13.28 3.90 L16.82 5.37 L18.76 3.83 L20.17 5.24 L18.63 7.18 Z" fill="url(#npsg2)" fill-rule="evenodd"/><circle cx="12" cy="12" r="3.9" fill="url(#npsg1)"/><circle cx="12" cy="12" r="1.5" fill="#fff"/></g><path d="M39.5 7.5l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z" fill="#fff" opacity=".95"/><circle cx="8.5" cy="39.5" r="1.6" fill="#fff" opacity=".7"/></svg>';
+  const scoreRows = rows.map(([k,v],i)=>{
+    const t = findTool(k) || {em:'🎮', nm:gameLabel(k)};
+    return `<div class="np-sl" onclick="nav('tool-${k}')"><div class="np-bar" style="width:${(v/mx*100).toFixed(1)}%"></div><span class="np-r">${i<3?['🥇','🥈','🥉'][i]:(i+1)}</span><span class="np-ico">${icoImg(k,t.em)}</span><span class="np-nm">${t.nm}</span><b>${Number(v).toLocaleString('id-ID')}</b></div>`;
+  }).join('');
   return `
-    <div class="back-link" onclick="nav('home')">← Beranda</div>
-    <h1 class="page-title">Profil Kamu</h1>
-    <p class="page-sub">Progress, streak, dan pencapaianmu.</p>
-    <div class="pf-wrap"><div class="pf-left">
-    <div class="pf-hero">
-      <div class="pf-ava">
-        <div class="avatar-frame">
-          <img loading="lazy" decoding="async" id="profilAvatarImg" class="avatar-current-lg" src="${avatarSrc('avatar-1')}" alt="Avatar" onerror="this.style.display='none'">
-          <img id="profilBorderImg" class="border-overlay-lg" src="" alt="" onerror="this.classList.remove('show')">
+    <div class="np-top"><button class="np-pill" onclick="nav('home')">← Beranda</button></div>
+    <div class="np-cols"><div class="np-l">
+      <div class="np-pc">
+        <div class="np-bn"><span class="np-tag">KARTU PEMAIN · SANN</span><button class="np-gear" onclick="openAvatarMenu()" aria-label="Ubah avatar dan border">${GEAR}</button></div>
+        <div class="np-pb">
+          <div class="np-m">
+            <div class="np-ring" style="--p:${pct}">
+              <div class="avatar-frame">
+                <img loading="lazy" decoding="async" id="profilAvatarImg" class="avatar-current-lg" src="${avatarSrc('avatar-1')}" alt="Avatar" onerror="this.style.display='none'">
+                <img id="profilBorderImg" class="border-overlay-lg" src="" alt="" onerror="this.classList.remove('show')">
+              </div>
+              <span class="np-lvb">Lv ${lv.level}</span>
+            </div>
+            <div class="np-who"><h1>${isAdminSession()? '<i class=svi-tool></i> Admin (Sandrian)' : (currentUsername()||'-')}</h1><div class="np-rk">${rankNm(lv.level)} · Level ${lv.level}</div><div class="np-idn">${p.xp} XP</div></div>
+          </div>
+          <div class="np-xp"><i style="width:${pct}%"></i></div>
+          <div class="np-xt"><span>${Number(p.xp).toLocaleString('id-ID')} XP</span><span>${lv.cur} / ${lv.need} → Lv ${lv.level+1}</span></div>
+          <div class="np-chips">
+            <div>${icoImg('profil-streak','🔥')}<b>${p.streak||0}</b><span>Hari Streak</span></div>
+            <div>${icoImg('profil-tools','🧰')}<b>${p.toolsUsed||0}</b><span>Tools Dipakai</span></div>
+            <div>${icoImg('profil-game','🎮')}<b>${p.gamesWon||0}</b><span>Game Menang</span></div>
+          </div>
         </div>
-        <button class="pf-edit" onclick="openAvatarMenu()" aria-label="Ubah avatar dan border"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 8.5l3 3"/></svg></button>
       </div>
-      <div class="pf-hi">Masuk sebagai</div>
-      <div class="pf-name">${isAdminSession()? '<i class=svi-tool></i> Admin (Sandrian)' : (currentUsername()||'-')}</div>
-      <div class="pf-chip"><i class=svi-trophy></i> Level ${lv.level} <i>•</i> ${p.xp} XP</div>
-      <div class="pf-xp">
-        <div class="xp-bar-bg"><div class="xp-bar-fill" style="width:${pct}%"></div></div>
-        <div class="pf-xpt">${lv.cur} / ${lv.need} XP menuju level ${lv.level+1}</div>
+      ${pfWeekHtml(p)}
+      <div class="np-menu">
+        <div class="np-row np-set" onclick="openAvatarMenu()"><span class="np-ic">${SETSVG}</span><div class="np-tx"><b>Pengaturan</b><span>Avatar & border profil</span></div><em>›</em></div>
+        <div class="np-row" onclick="nav('inbox')"><span class="np-ic">💬</span><div class="np-tx"><b>Pesan</b><span>${isAdminSession()?'Chat dengan pengguna':'Chat dengan pengguna lain'}</span></div><em>›</em></div>
+        <div class="np-row" onclick="nav('akun-keamanan')"><span class="np-ic">🔒</span><div class="np-tx"><b>Keamanan Akun</b><span>Email & ganti password</span></div><em>›</em></div>
       </div>
-    </div>
-    <div class="pf-stats">
-      <div class="s"><em>${icoImg('profil-streak','🔥')}</em><b>${p.streak||0}</b><span>Hari Streak</span></div>
-      <div class="s"><em>${icoImg('profil-tools','🧰')}</em><b>${p.toolsUsed||0}</b><span>Tools Dipakai</span></div>
-      <div class="s"><em>${icoImg('profil-game','🎮')}</em><b>${p.gamesWon||0}</b><span>Game Menang</span></div>
-    </div>
-    <div class="pf-rows">
-    <div class="pf-row" onclick="nav('akun-keamanan')">
-      <span class="pf-ic" style="--g1:#2dd4bf;--g2:#0f766e;"><i class=svi-lock></i></span>
-      <div class="pf-tx"><b>Keamanan Akun</b><span>Hubungkan/ganti email & ganti password</span></div>
-      <i>›</i>
-    </div>
-    <div class="pf-row" onclick="nav('inbox')">
-      <span class="pf-ic" style="--g1:#6f8dff;--g2:#3a48d1;"><i class=svi-bubble></i></span>
-      <div class="pf-tx"><b>Pesan</b><span>${isAdminSession()?'Chat dengan pengguna':'Chat dengan pengguna lain'}</span></div>
-      <i>›</i>
-    </div>
-    </div>
-    </div>
-    <div class="pf-right">
-    <div class="pf-tabs"><button class="pf-tab on" data-t="ach" onclick="pfTab('ach')">Achievement (${Object.keys(p.unlocked||{}).length}/${ACHIEVEMENTS.length})</button><button class="pf-tab" data-t="skor" onclick="pfTab('skor')">Skor Tertinggi</button></div>
-    <div class="pf-pane on" data-t="ach">
-    <div class="section-label"><i class=svi-medal></i> Achievement (${Object.keys(p.unlocked||{}).length}/${ACHIEVEMENTS.length})</div>
-    <div class="ach-grid">
-      ${ACHIEVEMENTS.map(a=>`<div class="ach-card ${p.unlocked&&p.unlocked[a.id]?'unlocked':''}"><div class="em">${icoImg('ach-'+a.id,a.em)}</div><div class="nm">${a.nm}</div><div style="font-size:9.5px;color:var(--muted);margin-top:2px;">${a.desc}</div></div>`).join('')}
-    </div>
-    </div>
-    <div class="pf-pane" data-t="skor">
-    <div class="section-label"><i class=svi-medal></i> Skor Tertinggi</div>
-    ${rows.length ? `<div class="pf-sb">${rows.slice(0,8).map(([k,v],i)=>sbCardHtml(k,v,i).replace('class="pf-sb-card"','class="pf-sb-card'+(i>=5?' pf-x':'')+'"')).join('')}${rows.length>5?`<div class="pf-sb-more${rows.length>8?'':' pf-no-l'}" onclick="nav('skor-game')"><span>›</span><b>Lainnya</b></div>`:''}</div>` : `<div class="empty-state"><span class="em"><i class=svi-gamepad></i></span>Belum ada skor. Main game dulu yuk!</div>`}
-    </div>
-    </div>
-    <div class="pf-out"><button class="btn logout-btn" style="margin-top:22px;" onclick="logout()">Keluar</button></div>
-    ${pfWeekHtml(p)}
-    </div>
+    </div><div class="np-r2">
+      <div class="np-tabs"><button class="pf-tab on" data-t="skor" onclick="pfTab('skor')">Skor Semua Game (${rows.length})</button><button class="pf-tab" data-t="ach" onclick="pfTab('ach')">Achievement (${nUn}/${ACHIEVEMENTS.length})</button></div>
+      <div class="pf-pane on" data-t="skor">${rows.length ? scoreRows : `<div class="empty-state"><span class="em"><i class=svi-gamepad></i></span>Belum ada skor. Main game dulu yuk!</div>`}</div>
+      <div class="pf-pane" data-t="ach"><div class="np-agrid">${ACHIEVEMENTS.map(a=>`<div class="np-ac${p.unlocked&&p.unlocked[a.id]?' un':''}" title="${String(a.desc||'').replace(/"/g,'&quot;')}"><span class="np-ico">${icoImg('ach-'+a.id,a.em)}</span><b>${a.nm}</b></div>`).join('')}</div></div>
+    </div></div>
+    <button class="btn logout-btn np-out" onclick="logout()">Keluar</button>
   `;
 }
 function pfWeekHtml(p){
@@ -12087,21 +12151,17 @@ function pfWeekHtml(p){
   const firstAct = actKeys.length ? Math.min.apply(null, actKeys.map(k=>new Date(k).getTime())) : Infinity;
   let last = null; try{ if(p.lastDay){ last = new Date(p.lastDay); last.setHours(0,0,0,0); } }catch(e){}
   const streak = p.streak||0;
-  const chk = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  let on = 0;
   const cells = L.map((nm,i)=>{
     const d = new Date(now); d.setDate(now.getDate() - dow + i);
     const fut = d > now, isToday = d.getTime() === now.getTime();
     let active = !!act[d.toDateString()];
-    // hari sebelum pencatatan dimulai: perkirakan dari streak berjalan
     if(!active && !fut && last && d.getTime() < firstAct){
       const diff = Math.round((last - d)/86400000);
       if(diff >= 0 && diff < streak) active = true;
     }
-    if(active) on++;
-    return `<div class="pw-d${active?' on':''}${isToday?' today':''}${fut?' fut':''}"><span>${nm}</span><i>${active?chk:''}</i></div>`;
+    return `<div class="d${active?' on':''}${isToday?' today':''}${fut?' fut':''}"><i>${active?'✓':''}</i>${nm}</div>`;
   }).join('');
-  return `<div class="pf-week"><div class="pw-h"><b>Aktivitas minggu ini</b><span><i class=svi-flame></i> ${streak} hari streak</span></div><div class="pw-days">${cells}</div></div>`;
+  return `<div class="np-fl"><div class="np-h"><span>Streak minggu ini</span><span class="np-gold">🔥 ${streak} hari</span></div><div class="np-wk">${cells}</div></div>`;
 }
 function pfTab(t){
   document.querySelectorAll('.pf-tab').forEach(b=>b.classList.toggle('on', b.dataset.t===t));
