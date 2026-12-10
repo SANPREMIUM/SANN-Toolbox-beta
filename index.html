@@ -2,6 +2,41 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
+<script>/* SANN-OTA: pemasang update dalam aplikasi. HARUS tetap jadi script pertama. */
+window._SANN_RELEASE=0; /* diisi otomatis saat admin upload update, jangan diubah/dihapus */
+(function(){
+  if(window.__sannOta) return; /* halaman ini sendiri hasil update */
+  try{
+    var m = JSON.parse(localStorage.getItem('sann_ota')||'null'); if(!m) return;
+    var drop = function(){ localStorage.removeItem('sann_ota'); localStorage.removeItem('sann_ota_try'); };
+    if(!(m.id > window._SANN_RELEASE)){ drop(); return; }          /* file bawaan sudah sama/lebih baru */
+    var n = +localStorage.getItem('sann_ota_try') || 0;
+    if(n >= 3){ drop(); return; }                                  /* gagal 3x: kembali ke versi bawaan */
+    localStorage.setItem('sann_ota_try', n+1);
+    window.__sannOta = true;
+    var fail = function(){ drop(); location.reload(); };
+    var html = null, siap = false;
+    var pasang = function(){
+      if(html === null || !siap) return;
+      document.open(); document.write(html); document.close();
+    };
+    document.addEventListener('DOMContentLoaded', function(){ siap = true; setTimeout(pasang, 0); });
+    var q = indexedDB.open('sann-ota', 1);
+    q.onupgradeneeded = function(){ q.result.createObjectStore('f'); };
+    q.onerror = fail;
+    q.onsuccess = function(){
+      var g = q.result.transaction('f').objectStore('f').get('html');
+      g.onerror = fail;
+      g.onsuccess = function(){
+        q.result.close();
+        if(!g.result) return fail();
+        html = g.result; pasang();
+      };
+    };
+    document.write('<plaintext style="display:none">');           /* sisa versi lama tidak dijalankan */
+  }catch(e){}
+})();
+</script>
 <script>try{if(window.AndroidNative)document.documentElement.classList.add('apk');}catch(e){}</script>
 <style id="apkSafeTop">:root{--sat:env(safe-area-inset-top,0px);}html.apk{--sat:6px;}</style>
 
@@ -4460,8 +4495,7 @@ _bootStage('Menyiapkan tema…', 15);
   }, 20000);
 })();
 /* Diagnosa: versi build + status kalau boot macet >7 detik (screenshot ini kalau masih mentok) */
-window._SANN_BUILD='b16-20261210';
-window._SANN_RELEASE=0; /* diisi otomatis saat admin upload update, jangan diubah/dihapus */
+window._SANN_BUILD='b18-20261210';
 setTimeout(function(){
   try{
     var el=document.getElementById('bootSplash'); if(!el||el.dataset.hidden) return;
@@ -13013,11 +13047,12 @@ function renderPeriksaPembaruan(){
       <div class="pt-col">
         <div class="pt-hero">
           <div class="pt-logo"><img src="./icon-192.png" alt="" onerror="this.onerror=null;if(window.SANN_ICONS)this.src=SANN_ICONS[0].src"></div>
-          <div class="pt-nm">Versi ${PT_VER}</div>
+          <div class="pt-nm">Versi ${escapeHtml((puInstalled()||{}).name || PT_VER)}</div>
           <div class="pt-ver">Terpasang di perangkat ini</div>
         </div>
         <button type="button" class="pt-btn main" id="puCheckBtn" onclick="puCheck()">Periksa Pembaruan</button>
         <div id="puResult"></div>
+        ${puInstalled() ? `<button type="button" class="pt-btn" onclick="puRevert()">Kembali ke Versi Bawaan</button>` : ''}
       </div>
       <div class="pt-col">
         ${admin ? `
@@ -13074,7 +13109,9 @@ async function puCheck(){
     _puRel = r;
     box.innerHTML = (r && r.id > (window._SANN_RELEASE || 0))
       ? `<div class="pt-card pu-new"><h3>Update Versi Terbaru</h3>${puInfoHtml(r)}
-           <button type="button" class="pt-btn main" id="puDlBtn" onclick="puDownload()">Unduh Update</button></div>`
+           ${r.type === 'html'
+              ? `<button type="button" class="pt-btn main" id="puUpBtn" onclick="puInstall()">Update Sekarang</button>`
+              : `<button type="button" class="pt-btn main" id="puDlBtn" onclick="puDownload()">Unduh File ZIP</button>`}</div>`
       : `<div class="pt-card pu-msg">Aplikasi kamu sudah versi terbaru.</div>`;
   }catch(e){
     console.warn('Cek pembaruan gagal:', e);
@@ -13082,24 +13119,69 @@ async function puCheck(){
   }
   btn.disabled = false; btn.textContent = 'Periksa Pembaruan';
 }
+async function puGetBlob(r, btn){
+  const parts = [];
+  for(let i=0; i<r.parts; i++){
+    btn.textContent = 'Mengunduh... ' + Math.round(i/r.parts*100) + '%';
+    const s = await db.collection('appRelease').doc(r.id+'_'+i).get();
+    if(!s.exists) throw new Error('potongan hilang');
+    parts.push(s.data().data.toUint8Array());
+  }
+  const blob = new Blob(parts, {type: r.type === 'zip' ? 'application/zip' : 'text/html'});
+  if(blob.size !== r.size) throw new Error('file tidak utuh');
+  return blob;
+}
+function puInstalled(){
+  try{
+    const m = JSON.parse(localStorage.getItem('sann_ota')||'null');
+    return m && m.id === window._SANN_RELEASE ? m : null;
+  }catch(e){ return null; }
+}
+function puStore(html){
+  return new Promise((ok,no)=>{
+    const q = indexedDB.open('sann-ota', 1);
+    q.onupgradeneeded = ()=>q.result.createObjectStore('f');
+    q.onerror = ()=>no(q.error);
+    q.onsuccess = ()=>{
+      const t = q.result.transaction('f','readwrite');
+      t.objectStore('f').put(html, 'html');
+      t.oncomplete = ()=>{ q.result.close(); ok(); };
+      t.onerror = t.onabort = ()=>{ q.result.close(); no(t.error); };
+    };
+  });
+}
+async function puInstall(){
+  const r = _puRel, btn = document.getElementById('puUpBtn');
+  if(!r || !btn || r.type !== 'html') return;
+  btn.disabled = true;
+  try{
+    const html = await (await puGetBlob(r, btn)).text();
+    btn.textContent = 'Memasang...';
+    await puStore(html);
+    localStorage.setItem('sann_ota', JSON.stringify({id:r.id, name:r.name||''}));
+    localStorage.removeItem('sann_ota_try');
+    toast('Update terpasang, memuat ulang...');
+    setTimeout(()=>location.reload(), 900);
+  }catch(e){
+    console.error('Pasang update gagal:', e);
+    toast('Update gagal, coba lagi. Pastikan memori HP cukup.');
+    btn.disabled = false; btn.textContent = 'Update Sekarang';
+  }
+}
+function puRevert(){
+  if(!confirm('Kembali ke versi bawaan aplikasi?')) return;
+  localStorage.removeItem('sann_ota'); localStorage.removeItem('sann_ota_try');
+  location.reload();
+}
 async function puDownload(){
   const r = _puRel, btn = document.getElementById('puDlBtn');
   if(!r || !btn) return;
   btn.disabled = true;
   try{
-    const parts = [];
-    for(let i=0; i<r.parts; i++){
-      btn.textContent = 'Mengunduh... ' + Math.round(i/r.parts*100) + '%';
-      const s = await db.collection('appRelease').doc(r.id+'_'+i).get();
-      if(!s.exists) throw new Error('potongan hilang');
-      parts.push(s.data().data.toUint8Array());
-    }
-    const mime = r.type === 'zip' ? 'application/zip' : 'text/html';
-    const blob = new Blob(parts, {type:mime});
-    if(blob.size !== r.size) throw new Error('file tidak utuh');
+    const blob = await puGetBlob(r, btn);
     if(window.AndroidDownloader && typeof window.AndroidDownloader.saveBase64 === 'function'){
       const b64 = await new Promise((ok,no)=>{ const f = new FileReader(); f.onload = ()=>ok(String(f.result).split(',')[1]); f.onerror = no; f.readAsDataURL(blob); });
-      window.AndroidDownloader.saveBase64(b64, r.fileName, mime);
+      window.AndroidDownloader.saveBase64(b64, r.fileName, blob.type);
     }else{
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob); a.download = r.fileName;
@@ -13111,7 +13193,7 @@ async function puDownload(){
     console.error('Unduh update gagal:', e);
     toast('Unduh gagal, periksa pembaruan lagi lalu coba ulang');
   }
-  btn.disabled = false; btn.textContent = 'Unduh Update';
+  btn.disabled = false; btn.textContent = 'Unduh File ZIP';
 }
 
 /* ---------- khusus admin ---------- */
@@ -13152,7 +13234,7 @@ async function puStamp(file, type, id){
   const noMark = 'File ini belum punya fitur cek pembaruan. Pakai index.html versi baru.';
   if(type === 'html'){
     const text = await file.text();
-    if(!PU_MARK.test(text)) throw bad(noMark);
+    if(!PU_MARK.test(text) || !text.includes('SANN-OTA:')) throw bad(noMark);
     return new Blob([text.replace(PU_MARK, mark)]);
   }
   await puJSZip().catch(e=>{ throw bad(e.message); });
@@ -13161,7 +13243,7 @@ async function puStamp(file, type, id){
   let found = false;
   for(const entry of zip.file(/(^|\/)index[^\/]*\.html?$/i)){
     const text = await entry.async('string');
-    if(!PU_MARK.test(text)) continue;
+    if(!PU_MARK.test(text) || !text.includes('SANN-OTA:')) continue;
     zip.file(entry.name, text.replace(PU_MARK, mark));
     found = true;
   }
@@ -29831,6 +29913,84 @@ function bindTTInfo(root){
   root.querySelectorAll('.tt-copy').forEach(btn => { btn.onclick = () => copyText(btn.dataset.copy || ''); });
 }
 
+/* ===== Downloader tampilan baru (TikTok video/foto, FB & IG) ===== */
+const DL2_CSS = `
+.dl2{--p1:#25f4ee;--p2:#fe2c55;--ink:#0b0b12;display:flex;flex-direction:column;gap:12px}
+.dl2.fb{--p1:#7b3ff2;--p2:#f5317f}
+.dl2-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:99px;background:var(--surface);border:1px solid var(--border)}
+.dl2-tabs button{border:0;background:transparent;color:var(--muted);font:800 12px var(--font-display);padding:10px 4px;border-radius:99px;cursor:pointer}
+.dl2-tabs button.on{background:var(--ink);color:#fff;box-shadow:inset 2px 0 0 var(--p1),inset -2px 0 0 var(--p2)}
+.dl2-cols{display:flex;flex-direction:column;gap:12px}
+.dl2-col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.dl2-stage{position:relative;overflow:hidden;border-radius:30px;background:var(--ink);color:#fff;padding:22px 16px 16px;border:1px solid rgba(255,255,255,.1)}
+.dl2-stage:before,.dl2-stage:after{content:"";position:absolute;width:190px;height:190px;border-radius:50%;filter:blur(55px);opacity:.55;pointer-events:none}
+.dl2-stage:before{background:var(--p1);top:-90px;left:-60px}
+.dl2-stage:after{background:var(--p2);top:-50px;right:-80px}
+.dl2-stage>*{position:relative;z-index:1}
+.dl2-title{font:900 31px/1.05 var(--font-display);letter-spacing:-.8px;text-shadow:-2px 0 var(--p1),2px 0 var(--p2)}
+.dl2.fb .dl2-title{text-shadow:none;background:linear-gradient(95deg,#4f9bff,#c06bff 45%,#ff5c93 75%,#ffb25c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.dl2-sub{font-size:12.5px;line-height:1.5;color:rgba(255,255,255,.72);margin:8px 0 16px}
+.dl2-link{display:flex;align-items:center;gap:6px;background:#fff;border-radius:18px;padding:5px 5px 5px 14px}
+.dl2-link:focus-within{box-shadow:0 0 0 3px var(--p1)}
+.dl2-link input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#14141c;font:600 13.5px inherit;font-family:inherit;padding:13px 0}
+.dl2-link button{border:0;cursor:pointer;border-radius:14px;background:var(--ink);color:#fff;font:800 12px var(--font-display);padding:12px 14px;flex-shrink:0}
+.dl2-go{width:100%;margin-top:10px;border:0;cursor:pointer;border-radius:18px;padding:15px;color:#fff;font:900 14.5px var(--font-display);background:linear-gradient(100deg,var(--p2),var(--p1));text-shadow:0 1px 3px rgba(0,0,0,.45)}
+.dl2-go:active,.dl2-link button:active{transform:scale(.98)}
+.dl2-go:disabled{opacity:.55}
+.dl2-pf{display:flex;gap:6px;margin-bottom:10px}
+.dl2-pf span{font:800 11px var(--font-display);padding:5px 12px;border-radius:99px;border:1px solid rgba(255,255,255,.25);color:rgba(255,255,255,.6);transition:.2s}
+.dl2-pf span.on{background:#fff;color:#14141c;border-color:#fff}
+.dl2 .dlx-quota{margin-top:12px;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.16);color:rgba(255,255,255,.75)}
+.dl2 .dlx-quota b{color:#fff}
+.dl2-empty{border:2px dashed var(--border);border-radius:26px;padding:30px 18px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.6}
+.dl2-empty i{font-size:34px;display:block;width:1em;height:1em;margin:0 auto 10px;opacity:.7}
+.dl2-empty b{display:block;color:var(--text);font:800 14px var(--font-display)}
+.dl2 [id$="Result"] .dlx-media{border-radius:26px;border:0;padding:3px;background:linear-gradient(140deg,var(--p1),var(--p2))}
+.dl2 [id$="Result"] .dlx-media video{border-radius:23px;max-height:460px}
+.dl2-acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:10px}
+.dl2-act{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 8px;border-radius:22px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:800 13px var(--font-display);cursor:pointer;text-decoration:none}
+.dl2-act i{font-size:24px}
+.dl2-act.main{border:0;color:#fff;background:linear-gradient(135deg,var(--p2),var(--p1));text-shadow:0 1px 3px rgba(0,0,0,.45)}
+.dl2-act:disabled{opacity:.5}
+.dl2 .tt-info{margin-top:10px}
+.dl2 .vdl-photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dl2 .vdl-photo-item{position:relative;overflow:hidden;border-radius:20px;aspect-ratio:3/4;background:#000;border:0;padding:0;margin:0}
+.dl2 .vdl-photo-item img{width:100%;height:100%;object-fit:cover;display:block}
+.dl2 .vdl-photo-item .idx{position:absolute;top:8px;left:8px;right:auto;z-index:1;background:rgba(0,0,0,.65);color:#fff;font:800 11px var(--font-display);padding:4px 9px;border-radius:99px}
+.dl2 .vdl-photo-item .dl-btn{position:absolute;left:8px;right:8px;bottom:8px;width:auto;margin:0;border:0;border-radius:14px;padding:10px;background:rgba(255,255,255,.94);color:#14141c;font:800 12px var(--font-display);cursor:pointer}
+.dl2 .vdl-photo-item .dl-btn:disabled{opacity:.5}
+@media (orientation:landscape) and (min-width:600px){
+  .dl2-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+  .dl2 .dl2-tabs{max-width:420px;width:100%;margin:0 auto}
+}`;
+function dl2Empty(icon, title, sub){
+  return `<div class="dl2-empty"><i class="${icon}"></i><b>${title}</b>${sub}</div>`;
+}
+/* o: {id, kind, title, sub, ph, go, pre, post, empty, note} */
+function dl2Shell(o){
+  const tab = (id,nm)=>`<button type="button" class="${o.id===id?'on':''}" onclick="nav('tool-${id}')">${nm}</button>`;
+  return `<style>${DL2_CSS}</style>
+  <div class="dl2 ${o.kind||''}">
+    <div class="dl2-tabs">${tab('downloader-video','Video TikTok')}${tab('downloader-foto-tiktok','Foto TikTok')}${tab('downloader-fb','FB &amp; IG')}</div>
+    <div class="dl2-cols">
+      <div class="dl2-col">
+        <div class="dl2-stage">
+          <div class="dl2-title">${o.title}</div>
+          <p class="dl2-sub">${o.sub}</p>
+          ${o.pre||''}
+          <div class="dl2-link">
+            <input type="url" id="${o.p}Input" placeholder="${o.ph}" aria-label="${o.ph}" autocomplete="off">
+            <button type="button" id="${o.p}Paste">Tempel</button>
+          </div>
+          <button type="button" class="dl2-go" id="${o.p}Btn">${o.go}</button>
+          ${o.post||''}
+        </div>
+      </div>
+      <div class="dl2-col"><div id="${o.p}Result">${o.empty}</div><p class="small-note">${o.note}</p></div>
+    </div>
+  </div>`;
+}
+
 /* ============================================================
    DOWNLOAD VIDEO TIKTOK
    ============================================================ */
@@ -29838,20 +29998,10 @@ TOOL_RENDERERS['downloader-video'] = (el)=>{
   ensureDlStyle();
 
   function draw(){
-    el.innerHTML = `
-      ${dlxHero('<i class=svi-play></i>','Video TikTok tanpa watermark','Tempel link, cek videonya dulu, baru unduh.')}
-      <div class="dlx-card">
-        <label class="dlx-label" for="vdlInput">LINK VIDEO TIKTOK</label>
-        <div class="dlx-field">
-          <input type="text" id="vdlInput" placeholder="Tempel link video TikTok di sini..." autocomplete="off">
-          <button class="dlx-paste" id="vdlPaste" type="button"><i class=svi-copy></i> Tempel</button>
-        </div>
-        <button class="btn dlx-go" id="vdlBtn"><i class=svi-arrowd></i> Ambil & Unduh Video</button>
-        <div class="dlx-note"><i class=svi-info></i><span>Video diproses langsung di dalam tools ini, tanpa watermark.</span></div>
-      </div>
-      <div id="vdlResult"></div>
-      <p class="small-note">Gunakan hanya untuk video yang kamu punya izin untuk diunduh (video sendiri atau yang diizinkan pemiliknya). Hormati hak cipta dan ketentuan layanan TikTok.</p>
-    `;
+    el.innerHTML = dl2Shell({id:'downloader-video', p:'vdl', title:'Video TikTok', sub:'Tanpa watermark. Lihat dulu videonya, baru simpan.',
+      ph:'Link video TikTok', go:'Ambil Video',
+      empty: dl2Empty('svi-play','Pratinjau muncul di sini','Salin link dari TikTok, tekan Tempel, lalu Ambil Video.'),
+      note:'Unduh hanya video milikmu atau yang diizinkan pemiliknya. Hormati hak cipta dan ketentuan layanan TikTok.'});
     dlxBindPaste('vdlPaste','vdlInput');
     document.getElementById('vdlBtn').onclick = ()=> handleSubmit();
     document.getElementById('vdlInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter') handleSubmit(); });
@@ -29872,9 +30022,9 @@ TOOL_RENDERERS['downloader-video'] = (el)=>{
       resBox.innerHTML = `
         <div class="dlx-media"><video src="${videoUrl}" controls playsinline></video></div>
         <div class="dlx-chips">${d.duration ? `<span class="dlx-chip">Durasi <b>${d.duration} dtk</b></span>` : ''}<span class="dlx-chip"><b>Tanpa watermark</b></span></div>
-        <div class="btn-row">
-          <button class="btn" id="vdlDlVideoBtn"><i class=svi-arrowd></i> Unduh Video</button>
-          ${d.music ? `<button class="btn secondary" id="vdlDlAudioBtn"><i class=svi-music></i> Unduh Audio</button>` : ''}
+        <div class="dl2-acts">
+          <button class="dl2-act main" id="vdlDlVideoBtn"><i class=svi-arrowd></i> Simpan Video</button>
+          ${d.music ? `<button class="dl2-act" id="vdlDlAudioBtn"><i class=svi-music></i> Simpan Audio</button>` : ''}
         </div>
         <div id="vdlProg"></div>
         ${ttInfoHTML(d)}
@@ -29913,20 +30063,10 @@ TOOL_RENDERERS['downloader-foto-tiktok'] = (el)=>{
   ensureDlStyle();
 
   function draw(){
-    el.innerHTML = `
-      ${dlxHero('<i class=svi-image></i>','Foto & slide TikTok','Ambil semua foto dalam satu postingan sekaligus.')}
-      <div class="dlx-card">
-        <label class="dlx-label" for="pdlInput">LINK POSTINGAN FOTO/SLIDE TIKTOK</label>
-        <div class="dlx-field">
-          <input type="text" id="pdlInput" placeholder="Tempel link postingan foto TikTok di sini..." autocomplete="off">
-          <button class="dlx-paste" id="pdlPaste" type="button"><i class=svi-copy></i> Tempel</button>
-        </div>
-        <button class="btn dlx-go" id="pdlBtn"><i class=svi-arrowd></i> Ambil & Unduh Foto</button>
-        <div class="dlx-note"><i class=svi-info></i><span>Khusus postingan berformat foto/slide (bukan video biasa). Semua foto dalam slide ditampilkan untuk diunduh satu per satu atau sekaligus.</span></div>
-      </div>
-      <div id="pdlResult"></div>
-      <p class="small-note">Gunakan hanya untuk foto yang kamu punya izin untuk diunduh (milik sendiri atau yang diizinkan pemiliknya). Hormati hak cipta dan ketentuan layanan TikTok.</p>
-    `;
+    el.innerHTML = dl2Shell({id:'downloader-foto-tiktok', p:'pdl', title:'Foto &amp; Slide', sub:'Semua foto dalam satu postingan TikTok, satuan atau sekaligus.',
+      ph:'Link postingan foto', go:'Ambil Foto',
+      empty: dl2Empty('svi-image','Galeri muncul di sini','Khusus postingan foto atau slide, bukan video.'),
+      note:'Unduh hanya foto milikmu atau yang diizinkan pemiliknya. Hormati hak cipta dan ketentuan layanan TikTok.'});
     dlxBindPaste('pdlPaste','pdlInput');
     document.getElementById('pdlBtn').onclick = ()=> handleSubmit();
     document.getElementById('pdlInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter') handleSubmit(); });
@@ -29955,8 +30095,8 @@ TOOL_RENDERERS['downloader-foto-tiktok'] = (el)=>{
 
       resBox.innerHTML = `
         <div class="dlx-chips"><span class="dlx-chip"><b>${images.length}</b> foto ditemukan</span></div>
-        <div class="btn-row">
-          <button class="btn" id="pdlDlAll"><i class=svi-arrowd></i> Unduh Semua Foto</button>
+        <div class="dl2-acts">
+          <button class="dl2-act main" id="pdlDlAll"><i class=svi-arrowd></i> Unduh Semua Foto</button>
         </div>
         <div id="pdlProg"></div>
         ${ttInfoHTML(d)}
@@ -30034,20 +30174,17 @@ TOOL_RENDERERS['downloader-fb'] = (el)=>{
 
   ensureDlStyle();
   function draw(){
-    el.innerHTML = `
-      ${dlxHero('<i class=svi-globe></i>','Video & Reels Facebook / Instagram','Platform terdeteksi otomatis dari link yang kamu tempel.')}
-      <div class="dlx-card">
-        <label class="dlx-label" for="fbInput">LINK VIDEO/REELS FACEBOOK ATAU INSTAGRAM</label>
-        <div class="dlx-field">
-          <input type="text" id="fbInput" placeholder="Tempel link Facebook atau Instagram di sini..." autocomplete="off">
-          <button class="dlx-paste" id="fbPaste" type="button"><i class=svi-copy></i> Tempel</button>
-        </div>
-        <button class="btn dlx-go" id="fbBtn"><i class=svi-arrowd></i> Ambil & Unduh Video</button>
-        <div id="fbQuotaBadge">${dlQuotaBadgeHtml('...', DL_QUOTA_LIMIT.fb)}</div>
-      </div>
-      <div id="fbResult"></div>
-      <p class="small-note">Gunakan hanya untuk video yang kamu punya izin untuk diunduh. Hormati hak cipta dan ketentuan layanan Facebook/Instagram.</p>
-    `;
+    el.innerHTML = dl2Shell({id:'downloader-fb', p:'fb', kind:'fb', title:'Reels &amp; Video', sub:'Dari Facebook atau Instagram. Platformnya terbaca otomatis.',
+      ph:'Link Facebook / Instagram', go:'Ambil Video',
+      pre:'<div class="dl2-pf"><span id="pfIg">Instagram</span><span id="pfFb">Facebook</span></div>',
+      post:`<div id="fbQuotaBadge">${dlQuotaBadgeHtml('...', DL_QUOTA_LIMIT.fb)}</div>`,
+      empty: dl2Empty('svi-globe','Pratinjau muncul di sini','Pastikan postingannya publik, lalu tempel linknya.'),
+      note:'Unduh hanya video yang kamu punya izin. Hormati hak cipta dan ketentuan layanan Facebook/Instagram.'});
+    const mark = ()=>{ const pf = detectPlatform(document.getElementById('fbInput').value);
+      document.getElementById('pfIg').classList.toggle('on', pf==='instagram');
+      document.getElementById('pfFb').classList.toggle('on', pf==='facebook'); };
+    document.getElementById('fbInput').addEventListener('input', mark);
+    document.getElementById('fbPaste').addEventListener('click', ()=>setTimeout(mark, 400));
     dlxBindPaste('fbPaste','fbInput');
     document.getElementById('fbBtn').onclick = ()=> handleSubmit();
     document.getElementById('fbInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter') handleSubmit(); });
@@ -30102,8 +30239,8 @@ TOOL_RENDERERS['downloader-fb'] = (el)=>{
           ${d.quality ? `<span class="dlx-chip">Kualitas <b>${escapeHtml(String(d.quality))}</b></span>` : ''}
           <span class="dlx-chip">${d.title ? escapeHtml(d.title) : 'Tanpa judul'}</span>
         </div>
-        <div class="btn-row">
-          <button class="btn" id="fbDlBtn"><i class=svi-arrowd></i> Simpan ke HP</button>
+        <div class="dl2-acts">
+          <button class="dl2-act main" id="fbDlBtn"><i class=svi-arrowd></i> Simpan ke HP</button>
         </div>
         <div id="fbProg"></div>
       `;
@@ -30168,6 +30305,7 @@ function init(){
   }
 }
 init();
+try{ localStorage.removeItem('sann_ota_try'); }catch(e){} /* app berhasil jalan */
 
 /* Jaga-jaga: kalau tab ditutup/disembunyikan pas masih ada XP yang "ngutang"
    nunggu debounce scheduleCloudSync(), langsung flush sekarang juga biar
