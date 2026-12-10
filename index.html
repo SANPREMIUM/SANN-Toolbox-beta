@@ -4460,7 +4460,8 @@ _bootStage('Menyiapkan tema…', 15);
   }, 20000);
 })();
 /* Diagnosa: versi build + status kalau boot macet >7 detik (screenshot ini kalau masih mentok) */
-window._SANN_BUILD='b15-20261208';
+window._SANN_BUILD='b16-20261210';
+window._SANN_RELEASE=0; /* diisi otomatis saat admin upload update, jangan diubah/dihapus */
 setTimeout(function(){
   try{
     var el=document.getElementById('bootSplash'); if(!el||el.dataset.hidden) return;
@@ -8741,6 +8742,7 @@ function nav(page){
       setTimeout(()=>{ window._navDefer = true; try{ nav(page); } finally { window._navDefer = false; } }, 230);
       return;
     } }
+  if((page==='avatar-shop' || page==='border-shop') && currentPage!=='avatar-shop' && currentPage!=='border-shop') window._shopFrom = currentPage;
   _saveScroll(currentPage);
   // Ingat dari halaman mana sebuah tool dibuka (Beranda, Toolbox, Cari, dll),
   // supaya tombol "kembali" di tool balik ke sana, bukan selalu ke kategorinya.
@@ -12579,53 +12581,81 @@ function pcRestore(){
 
 /* ===== Tentang SANN Toolbox (halaman Pengaturan sendiri) ===== */
 const PT_VER = '5.0.0';
-const PT_CSS = '<style>'
-+ '.pt-top{display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 6px 4px}'
-+ '.pt-logo{position:relative;width:104px;height:104px;display:flex;align-items:center;justify-content:center}'
-+ '.pt-logo:before{content:"";position:absolute;inset:0;border-radius:50%;border:2px dashed color-mix(in srgb,var(--accent) 55%,transparent);animation:ptSpin 18s linear infinite}'
-+ '.pt-logo img{width:78px;height:78px;border-radius:22px;object-fit:cover;box-shadow:0 10px 24px -8px var(--accent)}'
-+ '@keyframes ptSpin{to{transform:rotate(360deg)}}'
-+ '.pt-nm{font:800 22px var(--font-display);margin-top:10px}'
-+ '.pt-ver{margin-top:6px;padding:4px 13px;border-radius:99px;font-size:11.5px;font-weight:800;color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}'
-+ '.pt-ds{font-size:12.5px;line-height:1.6;color:var(--muted);margin:12px 10px 0;max-width:340px}'
-+ '.pt-list{margin-top:18px;border-radius:20px;background:var(--surface);border:1px solid var(--border);overflow:hidden}'
-+ '.pt-r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;font-size:13px}.pt-r+.pt-r{border-top:1px solid var(--border)}'
-+ '.pt-r span{color:var(--muted)}.pt-r b{text-align:right}'
-+ '.pt-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;margin-top:14px;padding:12px;border-radius:14px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font:800 13px var(--font-body,inherit);cursor:pointer}'
-+ '.pt-ft{text-align:center;font-size:11.5px;color:var(--muted);margin:16px 0 4px}'
-+ '@media (prefers-reduced-motion:reduce){.pt-logo:before{animation:none}}'
-+ '</style>';
+const PT_CSS = `<style>
+.pt-cols{display:flex;flex-direction:column;gap:12px}
+.page-title+.pt-cols{margin-top:12px}
+.pt-col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.pt-hero{position:relative;overflow:hidden;text-align:center;padding:24px 16px 18px;border-radius:26px;border:1px solid var(--border);background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--accent) 34%,var(--surface)),var(--surface) 75%)}
+.pt-logo{position:relative;width:112px;height:112px;margin:0 auto;display:flex;align-items:center;justify-content:center}
+.pt-logo:before,.pt-logo:after{content:"";position:absolute;inset:3px;border-radius:33px;border:2px dashed color-mix(in srgb,var(--accent) 55%,transparent);animation:ptPulse 3s ease-in-out infinite}
+.pt-logo:after{inset:-9px;border-radius:43px;border-style:solid;border-width:1px;opacity:.35;animation:none}
+.pt-logo img{width:82px;height:82px;border-radius:24px;object-fit:cover;background:linear-gradient(135deg,var(--accent),var(--accent-end,var(--accent)));box-shadow:0 12px 28px -8px var(--accent)}
+@keyframes ptPulse{50%{transform:scale(1.05);opacity:.55}}
+.pt-nm{font:800 24px var(--font-display);margin-top:20px}
+.pt-ver{display:inline-block;margin-top:8px;padding:5px 14px;border-radius:99px;font-size:11.5px;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-end,var(--accent)))}
+.pt-ds{font-size:12.5px;line-height:1.6;color:var(--muted);margin:12px auto 0;max-width:320px}
+.pt-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pt-st{text-align:center;padding:14px 4px;border-radius:18px;background:var(--surface);border:1px solid var(--border)}
+.pt-st b{display:block;font:800 24px var(--font-display);color:var(--accent)}
+.pt-st span{font-size:11px;color:var(--muted);font-weight:700}
+.pt-card{padding:14px;border-radius:22px;background:var(--surface);border:1px solid var(--border)}
+.pt-card h3{margin:0 0 10px;font-size:14px}
+.pt-chips{display:flex;flex-wrap:wrap;gap:7px}
+.pt-chip{border:0;cursor:pointer;padding:8px 12px;border-radius:99px;background:var(--surface2);color:var(--text);font:700 12px var(--font-body)}
+.pt-chip em{font-style:normal;color:var(--muted);margin-left:6px}
+.pt-r{display:flex;justify-content:space-between;gap:12px;padding:11px 0;font-size:13px}.pt-r+.pt-r{border-top:1px solid var(--border)}
+.pt-r:first-of-type{padding-top:0}.pt-r:last-child{padding-bottom:0}
+.pt-r span{color:var(--muted)}.pt-r b{text-align:right}
+.pt-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pt-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px 8px;border-radius:16px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font:800 12.5px var(--font-body);cursor:pointer}
+.pt-btn.main{border-color:transparent;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-end,var(--accent)))}
+.pt-btn:active,.pt-chip:active{transform:scale(.96)}
+.pt-ft{text-align:center;font-size:11.5px;color:var(--muted);margin:14px 0 4px}
+@media (orientation:landscape) and (max-height:620px){.pt-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+@media (prefers-reduced-motion:reduce){.pt-logo:before{animation:none}}
+</style>`;
 function ptInfo(){
   const totalTools = CATS.reduce((a,c)=>a+c.tools.length,0);
   const days = Math.max(0, Math.floor((Date.now() - new Date(2026,7,12).getTime())/86400000));
-  const apk = !!(window.AndroidDownloader);
-  return {totalTools, cats: CATS.length, days, plat: apk ? 'Aplikasi Android (APK)' : 'Web / PWA'};
+  return {totalTools, cats: CATS.length, days};
 }
 function renderPengaturanTentang(){
   const i = ptInfo();
   const row = (k,v)=>`<div class="pt-r"><span>${k}</span><b>${v}</b></div>`;
+  const stat = (v,k)=>`<div class="pt-st"><b>${v}</b><span>${k}</span></div>`;
   return PT_CSS + `
     <div class="back-link" onclick="nav('pengaturan-akun')">← Pengaturan</div>
-    <div class="pt-top">
-      <div class="pt-logo"><img src="./icon-192.png" alt="SANN Toolbox"></div>
-      <div class="pt-nm">SANN Toolbox</div>
-      <div class="pt-ver">Versi ${PT_VER}</div>
-      <p class="pt-ds">Kumpulan tools, kalkulator, game, dan pelacak produktivitas dalam satu aplikasi.</p>
+    <div class="pt-cols">
+      <div class="pt-col">
+        <div class="pt-hero">
+          <div class="pt-logo"><img src="./icon-192.png" alt="" onerror="this.onerror=null;if(window.SANN_ICONS)this.src=SANN_ICONS[0].src"></div>
+          <div class="pt-nm">SANN Toolbox</div>
+          <div class="pt-ver">Versi ${PT_VER}</div>
+          <p class="pt-ds">Kumpulan tools, kalkulator, game, dan pelacak produktivitas dalam satu aplikasi.</p>
+        </div>
+        <div class="pt-stats">
+          ${stat(i.totalTools.toLocaleString('id-ID'),'Tools & game')}
+          ${stat(i.cats,'Kategori')}
+          ${stat(i.days.toLocaleString('id-ID'),'Hari berjalan')}
+        </div>
+      </div>
+      <div class="pt-col">
+        <div class="pt-card"><h3>Isi aplikasi</h3><div class="pt-chips">${CATS.map(c=>`<button type="button" class="pt-chip" onclick="nav('cat-${c.id}')">${c.nm}<em>${c.tools.length}</em></button>`).join('')}</div></div>
+        <div class="pt-card"><h3>Informasi</h3>
+          ${row('Pengembang','Sandrian')}
+          ${row('Dibuat pada','12 Agustus 2026')}
+        </div>
+        <div class="pt-btns">
+          <button type="button" class="pt-btn" onclick="ptCopy()">${PC_I.copy} Salin Info</button>
+          <button type="button" class="pt-btn main" onclick="nav('periksa-pembaruan')">Periksa Pembaruan</button>
+        </div>
+      </div>
     </div>
-    <div class="pt-list">
-      ${row('Pembuat','Sandrian')}
-      ${row('Dibuat pada','12 Agustus 2026')}
-      ${row('Usia aplikasi', i.days.toLocaleString('id-ID')+' hari')}
-      ${row('Total tools & game', i.totalTools.toLocaleString('id-ID'))}
-      ${row('Kategori', i.cats)}
-      ${row('Platform', i.plat)}
-    </div>
-    <button class="pt-btn" onclick="ptCopy()">${PC_I.copy} Salin Info Aplikasi</button>
     <div class="pt-ft">SANN Toolbox &copy; 2026 Sandrian</div>`;
 }
 async function ptCopy(){
   const i = ptInfo();
-  const txt = 'SANN Toolbox v'+PT_VER+' | '+i.plat+' | '+i.totalTools+' tools & game | '+i.cats+' kategori';
+  const txt = 'SANN Toolbox v'+PT_VER+' | Pengembang: Sandrian | '+i.totalTools+' tools & game | '+i.cats+' kategori';
   const ok = await sannCopyText(txt);
   toast(ok ? 'Info aplikasi disalin' : 'Gagal menyalin');
 }
@@ -12949,13 +12979,250 @@ function i18nInit(){
 }
 try{ i18nInit(); }catch(e){ console.warn('i18n gagal:', e); }
 
-/* ===== Periksa Pembaruan (isi menyusul) ===== */
+/* ===== Periksa Pembaruan =====
+   Admin: upload file terbaru (HTML / ZIP) + deskripsi. User: tombol cek.
+   Data di koleksi Firestore 'appRelease': dokumen 'latest' (info) + '<id>_<n>' (potongan file).
+   Saat dipublikasikan, nomor rilis dicap ke window._SANN_RELEASE di dalam file,
+   jadi HP yang sudah memasang file itu otomatis terbaca "sudah terbaru". */
+const PU_CHUNK = 900000;               // batas 1 dokumen Firestore = 1 MB
+const PU_MAX = 20 * 1024 * 1024;
+const PU_MARK = /window\._SANN_RELEASE\s*=\s*\d+\s*;/;
+const PU_CSS = `<style>
+.pu-in{width:100%;box-sizing:border-box;padding:11px 13px;border-radius:14px;border:1px solid var(--border);background:var(--bg);color:inherit;font:inherit;font-size:13.5px;margin-bottom:10px}
+textarea.pu-in{resize:vertical;min-height:110px}
+.pu-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.pu-seg button{padding:11px;border-radius:14px;border:1px solid var(--border);background:transparent;color:inherit;font:800 13px var(--font-display);cursor:pointer}
+.pu-seg button.on{border-color:transparent;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-end,var(--accent)))}
+.pu-new{border-color:var(--accent)}
+.pu-new h3{color:var(--accent)}
+.pu-meta{font-size:11.5px;color:var(--muted);margin-bottom:10px;overflow-wrap:anywhere}
+.pu-desc{font-size:13px;line-height:1.6;margin-bottom:12px;overflow-wrap:anywhere}
+.pu-desc p{margin:0 0 6px}
+.pu-desc ul{margin:0 0 8px;padding-left:18px}
+.pu-msg{text-align:center;font-size:13px;color:var(--muted)}
+</style>`;
+let _puType = 'html', _puBusy = false, _puRel = null;
+
 function renderPeriksaPembaruan(){
-  return PV_CSS + `
+  const admin = isAdminSession();
+  setTimeout(admin ? puLoadAdmin : function(){}, 0);
+  return PT_CSS + PU_CSS + `
     <div class="back-link" onclick="nav('pengaturan-akun')">← Pengaturan</div>
     <h1 class="page-title">Periksa Pembaruan</h1>
-    <div class="np-row pv-r"><div class="np-tx"><b>SANN Toolbox</b><span>Versi terpasang 5.0.0</span></div></div>
-    <p class="pv-note">Fitur pengecekan versi terbaru akan segera tersedia.</p>`;
+    <div class="pt-cols">
+      <div class="pt-col">
+        <div class="pt-hero">
+          <div class="pt-logo"><img src="./icon-192.png" alt="" onerror="this.onerror=null;if(window.SANN_ICONS)this.src=SANN_ICONS[0].src"></div>
+          <div class="pt-nm">Versi ${PT_VER}</div>
+          <div class="pt-ver">Terpasang di perangkat ini</div>
+        </div>
+        <button type="button" class="pt-btn main" id="puCheckBtn" onclick="puCheck()">Periksa Pembaruan</button>
+        <div id="puResult"></div>
+      </div>
+      <div class="pt-col">
+        ${admin ? `
+        <div class="pt-card"><h3>Upload file terbaru</h3>
+          <div class="pu-seg">
+            <button type="button" id="puT_html" class="${_puType==='html'?'on':''}" onclick="puSetType('html')">HTML</button>
+            <button type="button" id="puT_zip" class="${_puType==='zip'?'on':''}" onclick="puSetType('zip')">ZIP</button>
+          </div>
+          <input class="pu-in" type="file" id="puFile" accept="${_puType==='zip'?'.zip':'.html,.htm'}">
+          <input class="pu-in" type="text" id="puName" maxlength="30" placeholder="Nama versi, contoh: 5.1.0" autocomplete="off">
+          <textarea class="pu-in" id="puDesc" maxlength="3000" placeholder="Apa saja yang diupdate?&#10;- Fitur periksa pembaruan&#10;- Perbaikan bug"></textarea>
+          <button type="button" class="pt-btn main" id="puSendBtn" onclick="puPublish()">Upload &amp; Publikasikan</button>
+          <p class="pu-msg" id="puProg"></p>
+        </div>
+        <div id="puCurrent"></div>` : `
+        <div class="pt-card"><h3>Detail</h3>
+          <div class="pt-r"><span>Aplikasi</span><b>SANN Toolbox</b></div>
+          <div class="pt-r"><span>Pengembang</span><b>Sandrian</b></div>
+        </div>`}
+        <button type="button" class="pt-btn" onclick="puReload()">Muat Ulang Aplikasi</button>
+        <button type="button" class="pt-btn" onclick="nav('info-update')">Lihat Informasi Update</button>
+      </div>
+    </div>`;
+}
+function puReload(){
+  if(!navigator.onLine){ toast('Sambungkan internet dulu'); return; }
+  location.reload();
+}
+async function puFetchLatest(){
+  if(window._firebaseOffline || !navigator.onLine) throw new Error('offline');
+  const snap = await Promise.race([
+    db.collection('appRelease').doc('latest').get({source:'server'}),
+    new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')), 15000))
+  ]);
+  return snap.exists ? snap.data() : null;
+}
+function puErr(e){
+  if(e && e.code === 'permission-denied') return 'Tidak ada izin. Aturan Firestore untuk appRelease belum dipasang.';
+  if(e && e.code === 'resource-exhausted') return 'Kuota harian server habis, coba lagi besok.';
+  return 'Gagal, cek koneksi internet lalu coba lagi.';
+}
+function puSize(n){ return n >= 1048576 ? (n/1048576).toFixed(1)+' MB' : Math.max(1, Math.round(n/1024))+' KB'; }
+function puInfoHtml(r){
+  const tgl = new Date(r.id).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+  return `<div class="pu-meta">${r.name ? 'Versi '+escapeHtml(r.name)+' · ' : ''}${tgl} · ${String(r.type).toUpperCase()} · ${puSize(r.size)}</div>
+    <div class="pu-desc">${iuFormat(r.desc)}</div>`;
+}
+async function puCheck(){
+  const btn = document.getElementById('puCheckBtn'), box = document.getElementById('puResult');
+  if(!btn || !box) return;
+  btn.disabled = true; btn.textContent = 'Memeriksa...'; box.innerHTML = '';
+  try{
+    const r = await puFetchLatest();
+    _puRel = r;
+    box.innerHTML = (r && r.id > (window._SANN_RELEASE || 0))
+      ? `<div class="pt-card pu-new"><h3>Update Versi Terbaru</h3>${puInfoHtml(r)}
+           <button type="button" class="pt-btn main" id="puDlBtn" onclick="puDownload()">Unduh Update</button></div>`
+      : `<div class="pt-card pu-msg">Aplikasi kamu sudah versi terbaru.</div>`;
+  }catch(e){
+    console.warn('Cek pembaruan gagal:', e);
+    box.innerHTML = `<div class="pt-card pu-msg">${puErr(e)}</div>`;
+  }
+  btn.disabled = false; btn.textContent = 'Periksa Pembaruan';
+}
+async function puDownload(){
+  const r = _puRel, btn = document.getElementById('puDlBtn');
+  if(!r || !btn) return;
+  btn.disabled = true;
+  try{
+    const parts = [];
+    for(let i=0; i<r.parts; i++){
+      btn.textContent = 'Mengunduh... ' + Math.round(i/r.parts*100) + '%';
+      const s = await db.collection('appRelease').doc(r.id+'_'+i).get();
+      if(!s.exists) throw new Error('potongan hilang');
+      parts.push(s.data().data.toUint8Array());
+    }
+    const mime = r.type === 'zip' ? 'application/zip' : 'text/html';
+    const blob = new Blob(parts, {type:mime});
+    if(blob.size !== r.size) throw new Error('file tidak utuh');
+    if(window.AndroidDownloader && typeof window.AndroidDownloader.saveBase64 === 'function'){
+      const b64 = await new Promise((ok,no)=>{ const f = new FileReader(); f.onload = ()=>ok(String(f.result).split(',')[1]); f.onerror = no; f.readAsDataURL(blob); });
+      window.AndroidDownloader.saveBase64(b64, r.fileName, mime);
+    }else{
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = r.fileName;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+    }
+    toast('Selesai. Cek folder Download.');
+  }catch(e){
+    console.error('Unduh update gagal:', e);
+    toast('Unduh gagal, periksa pembaruan lagi lalu coba ulang');
+  }
+  btn.disabled = false; btn.textContent = 'Unduh Update';
+}
+
+/* ---------- khusus admin ---------- */
+function puSetType(t){
+  if(_puBusy) return;
+  _puType = t;
+  ['html','zip'].forEach(x=>{ const b = document.getElementById('puT_'+x); if(b) b.classList.toggle('on', x===t); });
+  const f = document.getElementById('puFile');
+  if(f){ f.value = ''; f.accept = t==='zip' ? '.zip' : '.html,.htm'; }
+}
+async function puLoadAdmin(){
+  const box = document.getElementById('puCurrent'); if(!box) return;
+  try{
+    const r = await puFetchLatest();
+    box.innerHTML = r
+      ? `<div class="pt-card"><h3>Sedang dipublikasikan</h3>${puInfoHtml(r)}
+           <button type="button" class="pt-btn" onclick="puRemove()">Hapus Update Ini</button></div>`
+      : `<div class="pt-card pu-msg">Belum ada file yang diupload.</div>`;
+  }catch(e){ box.innerHTML = `<div class="pt-card pu-msg">${puErr(e)}</div>`; }
+}
+function puDeleteParts(id, n){
+  const col = db.collection('appRelease');
+  return Promise.all(Array.from({length:n}, (_,i)=>col.doc(id+'_'+i).delete().catch(()=>{})));
+}
+function puJSZip(){
+  if(window.JSZip) return Promise.resolve();
+  return new Promise((ok,no)=>{
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+    s.onload = ok; s.onerror = ()=>{ s.remove(); no(new Error('Gagal memuat pembaca ZIP, cek internet')); };
+    document.head.appendChild(s);
+  });
+}
+/* Cap nomor rilis ke dalam file. Pesan error dengan .puMsg ditampilkan apa adanya. */
+async function puStamp(file, type, id){
+  const bad = m => Object.assign(new Error(m), {puMsg:m});
+  const mark = 'window._SANN_RELEASE='+id+';';
+  const noMark = 'File ini belum punya fitur cek pembaruan. Pakai index.html versi baru.';
+  if(type === 'html'){
+    const text = await file.text();
+    if(!PU_MARK.test(text)) throw bad(noMark);
+    return new Blob([text.replace(PU_MARK, mark)]);
+  }
+  await puJSZip().catch(e=>{ throw bad(e.message); });
+  let zip;
+  try{ zip = await JSZip.loadAsync(file); }catch(e){ throw bad('File ZIP rusak atau tidak bisa dibaca'); }
+  let found = false;
+  for(const entry of zip.file(/(^|\/)index[^\/]*\.html?$/i)){
+    const text = await entry.async('string');
+    if(!PU_MARK.test(text)) continue;
+    zip.file(entry.name, text.replace(PU_MARK, mark));
+    found = true;
+  }
+  if(!found) throw bad('Di dalam ZIP tidak ada index.html yang punya fitur cek pembaruan.');
+  return zip.generateAsync({type:'blob', compression:'DEFLATE'});
+}
+async function puPublish(){
+  if(!isAdminSession() || _puBusy) return;
+  const type = _puType;
+  const file = (document.getElementById('puFile').files || [])[0];
+  const name = document.getElementById('puName').value.trim();
+  const desc = document.getElementById('puDesc').value.trim();
+  if(!file){ toast('Pilih filenya dulu'); return; }
+  if(!(type==='zip' ? /\.zip$/i : /\.html?$/i).test(file.name)){ toast('File harus berformat '+type.toUpperCase()); return; }
+  if(!desc){ toast('Isi dulu deskripsi update-nya'); return; }
+  if(file.size > PU_MAX){ toast('File terlalu besar (maksimal 20 MB)'); return; }
+  if(!navigator.onLine){ toast('Sambungkan internet dulu'); return; }
+  const say = t => { const p = document.getElementById('puProg'); if(p) p.textContent = t; };
+  const btn = document.getElementById('puSendBtn');
+  _puBusy = true; if(btn) btn.disabled = true;
+  const id = Date.now(), col = db.collection('appRelease');
+  let parts = 0, published = false;
+  try{
+    say('Menyiapkan file...');
+    const old = await puFetchLatest();
+    const blob = await puStamp(file, type, id);
+    if(blob.size > PU_MAX) throw Object.assign(new Error('besar'), {puMsg:'File terlalu besar (maksimal 20 MB)'});
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    parts = Math.ceil(bytes.length / PU_CHUNK);
+    for(let i=0; i<parts; i++){
+      say('Mengupload... ' + Math.round(i/parts*100) + '% (jangan tutup aplikasi)');
+      await col.doc(id+'_'+i).set({ data: firebase.firestore.Blob.fromUint8Array(bytes.slice(i*PU_CHUNK, (i+1)*PU_CHUNK)) });
+    }
+    // info ditulis paling akhir: user baru melihat update setelah filenya lengkap
+    await col.doc('latest').set({ id, name, desc, type, fileName: file.name, size: bytes.length, parts });
+    published = true;
+    if(old) await puDeleteParts(old.id, old.parts);
+    say('');
+    toast('Update dipublikasikan');
+    ['puFile','puName','puDesc'].forEach(k=>{ const el = document.getElementById(k); if(el) el.value = ''; });
+    puLoadAdmin();
+  }catch(e){
+    console.error('Upload update gagal:', e);
+    if(!published && parts) puDeleteParts(id, parts);
+    say(e.puMsg || puErr(e));
+  }
+  _puBusy = false; if(btn) btn.disabled = false;
+}
+async function puRemove(){
+  if(!isAdminSession() || _puBusy) return;
+  if(!confirm('Hapus update ini? User tidak akan melihatnya lagi.')) return;
+  try{
+    const r = await puFetchLatest();
+    if(r){
+      await db.collection('appRelease').doc('latest').delete();
+      await puDeleteParts(r.id, r.parts);
+    }
+    toast('Update dihapus');
+    const box = document.getElementById('puResult'); if(box) box.innerHTML = '';
+    puLoadAdmin();
+  }catch(e){ console.error(e); toast(puErr(e)); }
 }
 function renderProfilSetelan(){
   const p = getProfile(); const lv = calcLevel(p.xp);
@@ -13112,7 +13379,7 @@ function akToggle(id){ const e=document.getElementById(id); if(!e) return; const
 function renderAkunKeamanan(){
   const admin = isAdminSession();
   return `
-    <div class="back-link" onclick="nav('profil')">← Profil</div>
+    <div class="back-link" onclick="nav('pengaturan-akun')">← Pengaturan</div>
     <h1 class="page-title"><i class=svi-lock></i> Keamanan Akun</h1>
     <div class="sc-top" id="akHero">
       <div class="sc-ring"><svg viewBox="0 0 132 132"><circle class="tr" cx="66" cy="66" r="56" fill="none" stroke-width="11"/><circle class="pg" id="scPg" cx="66" cy="66" r="56" fill="none" stroke-width="11" stroke-linecap="round" stroke="var(--accent)" stroke-dasharray="351.9" stroke-dashoffset="351.9"/></svg>
@@ -13417,6 +13684,11 @@ function avatarShopGridHtml(owned){
     `;
   }).join('');
 }
+/* tombol kembali di Toko Avatar/Border: balik ke halaman tempat toko dibuka */
+function shopBackLink(){
+  const dari = window._shopFrom === 'profil-setelan';
+  return `<div class="back-link" onclick="nav('${dari?'profil-setelan':'profil'}')">← ${dari?'Pengaturan':'Profil'}</div>`;
+}
 function renderAvatarShop(){
   // Langsung render pakai data avatar terakhir yang kesimpen lokal (kalau
   // ada), jadi gambar avatarnya mulai dimuat SAAT ITU JUGA — nggak nunggu
@@ -13428,7 +13700,7 @@ function renderAvatarShop(){
   const active = (cache && cache.active) || 'avatar-1';
   const custom = (cache && cache.custom) || '';
   return `
-    <div class="back-link" onclick="nav('profil')">← Profil</div>
+    ${shopBackLink()}
     <h1 class="page-title"><i class=svi-image></i> Avatar & Shop</h1>
     <p class="page-sub">Pilih avatar yang kamu punya, unggah foto sendiri, atau beli avatar baru pakai XP.</p>
     <div class="section-label"><i class=svi-camera></i> Avatar Sendiri</div>
@@ -13585,7 +13857,7 @@ function renderBorderShop(){
   const active = (cache && cache.active) || 'none';
   const myAvatar = (cache && cache.myAvatar) || 'avatar-1';
   return `
-    <div class="back-link" onclick="nav('profil')">← Profil</div>
+    ${shopBackLink()}
     <h1 class="page-title"><i class=svi-medal></i> Border Avatar & Shop</h1>
     <p class="page-sub">Pilih border yang kamu punya, atau beli border baru pakai XP.</p>
     <div class="section-label">Border Kamu</div>
