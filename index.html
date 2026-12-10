@@ -11676,12 +11676,8 @@ CAT_RENDERERS['tampilan'] = function(c){
   const take = id=>{ const t = by(id); if(t) used.add(id); return t; };
   const tTema = take('set-tema'), tWarna = take('set-warna'), tBg = take('set-background'), tSiap = take('set-tema-siap'), tFont = take('set-font'), tLoad = take('set-loading'), tBar = take('set-bottombar'), tBer = take('set-beranda'), tIkon = take('set-ikon');
   const rest = c.tools.filter(t=> !used.has(t.id));
-  const favs = getFavs();
   const go = t=> `onclick="nav('tool-${t.id}')"`;
   const ic = t=> icoImg(t.id, t.em);
-  const star = t=> '';
-  const head = (t, label)=> `<div class="cz-h" ${go(t)}><div class="cz-ic">${ic(t)}</div><b>${label||t.nm}</b><em class="cz-open">Lanjut ›</em>${star(t)}</div>`;
-
   const isLight = DB.get('theme','dark') === 'light';
   const accRaw = DB.get('accent', null);
   const a = accRaw || '#6f8dff';
@@ -11697,39 +11693,81 @@ CAT_RENDERERS['tampilan'] = function(c){
   const LOAD_NM = {tangga:'SANN Naik Tangga', terminal:'Terminal Boot', domino:'Domino', orbit:'Orbit Tools', neon:'Neon SANN', matrix:'Matrix SANN', radar:'Radar Tools', circuit:'Sirkuit', lock:'Gembok', 'x-galaksi':'Bima Sakti', 'x-kubus':'Kubus Energi', 'x-warp':'Gerbang Warp', 'x-gigi':'Roda Gigi', 'x-sirkuit':'Sirkuit Neon', 'x-tangki':'Tangki Cair', 'x-hex':'Sarang Heksagon'};
   const loadId = DB.get('loadingAnim','tangga');
 
+  const all = (t, label)=> t ? `<button type="button" class="cz-all" onclick="nav('tool-${t.id}')">${label||'Semua'} ›</button>` : '';
+  const box = (title, inner, link)=> `<section class="cz-card"><div class="cz-ch"><h3>${title}</h3>${link||''}</div>${inner}</section>`;
+  const row = (t, thumb, value)=> `<div class="cz-line" ${go(t)}><div class="cz-thumb">${thumb}</div><div class="cz-lt"><b>${t.nm}</b><span>${escapeHtml(value)}</span></div><em>›</em></div>`;
+
   const accDots = TZ_ACC.map((p,i)=>{
     const on = p[1].toLowerCase()===accL || (!accL && i===0);
     return `<div class="cz-ad ${on?'on':''}" onclick="tzAccent(${i})"><span class="cz-dot" style="background:linear-gradient(135deg,${p[1]},${p[2]})">${on?'<i class=svi-check></i>':''}</span><div class="cz-dl">${p[0]}</div></div>`;
   }).join('');
   const themeCards = TZ_THEMES.map((t,i)=>{
     const on = accL===t.a.toLowerCase() && bgMode==='preset' && bgId===t.bg;
-    return `<div class="cz-th ${on?'on':''}" onclick="tzTheme(${i})"><div class="cz-tp" style="background:${BG_PRESETS[t.bg]||'var(--surface2)'}"><span class="cz-te">${tzThemeIc(t.nm,28)}</span><i style="background:linear-gradient(90deg,${t.a},${t.b})"></i></div><div class="cz-tn">${t.nm}${on?' <i class=svi-check></i>':''}</div></div>`;
-  }).join('') + `<div class="cz-th cz-rs" onclick="tzReset()"><div class="cz-tp cz-tpr"><span class="cz-rsb"><svg class="cz-rsv" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><polyline points="4 3.5 4 8.5 9 8.5"/><path d="M12 8.5v3.5l2.3 1.4" stroke-width="2"/></svg></span></div><div class="cz-tn">Default</div></div>`;
-  const fontChips = fonts.map(f=> `<div class="cz-fc ${curFont===f.id?'on':''}" onclick="tzFont('${f.id}')" style="font-family:${escapeHtml(f.body)}">${escapeHtml(f.nm)}</div>`).join('');
+    return `<div class="cz-th ${on?'on':''}" onclick="tzTheme(${i})"><div class="cz-tp" style="background:${BG_PRESETS[t.bg]||'var(--surface2)'}"><span class="cz-te">${tzThemeIc(t.nm,26)}</span><i style="background:linear-gradient(90deg,${t.a},${t.b})"></i></div><div class="cz-tn">${t.nm}</div></div>`;
+  }).join('');
+  const layoutNow = DB.get('homeLayout','klasik');
+  const layouts = HOME_LAYOUTS.map(x=>`<div class="cz-fc cz-op ${layoutNow===x.k?'on':''}" onclick="homeSetLayout('${x.k}')"><svg viewBox="0 0 48 28" fill="currentColor">${x.pv}</svg><span>${x.nm}</span></div>`).join('');
+  const bars = window.BNX_STYLES ? BNX_STYLES.map(x=>`<div class="cz-fc cz-op cz-bar ${DB.get('bnStyle','default')===x.id?'on':''}" onclick="bnxPick('${x.id}')">${x.pv}<span>${escapeHtml(x.nm)}</span></div>`).join('') : '';
+  const fontCards = fonts.map(f=>`<div class="cz-fc cz-op ${curFont===f.id?'on':''}" onclick="tzFont('${f.id}')"><strong style="font-family:${escapeHtml(f.disp)}">Aa</strong><span style="font-family:${escapeHtml(f.body)}">${escapeHtml(f.nm)}</span></div>`).join('');
+  const icons = window.SANN_ICONS ? window.SANN_ICONS.map(x=>`<div class="cz-ik ${sannIconCur()===x.k?'on':''}" onclick="sannIconPick('${x.k}')"><img src="${x.src}" alt=""><div class="cz-tn">${escapeHtml(x.nm)}</div></div>`).join('') : '';
+
+  const tab = ['warna','letak','huruf','app'].includes(window._czTab) ? window._czTab : 'warna';
+  const TABS = [
+    ['warna','Warna','<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'],
+    ['letak','Tata Letak','<rect x="3" y="3" width="8" height="18" rx="2"/><rect x="14" y="3" width="7" height="8" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>'],
+    ['huruf','Huruf','<path d="M5 7V5h14v2M12 5v14M9 19h6"/>'],
+    ['app','Aplikasi','<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>']
+  ];
+  const panel = (k, inner)=> `<div class="cz-pane ${tab===k?'on':''}" data-t="${k}">${inner}</div>`;
+  const fontBody = fonts.length ? (fonts.find(x=>x.id===curFont)||fonts[0]).body : 'inherit';
+
+  const pWarna =
+    (tTema ? box('Mode Tampilan', `<div class="cz-mode" style="--i:${tmModeIndex()}"><span class="cz-liq" aria-hidden="true"></span>${[['dark','moon','Gelap'],['light','sun','Terang'],['liquid','drop','Liquid']].map((m,i)=>`<button type="button" class="${i===tmModeIndex()?'on':''}" onclick="tmSetTheme('${m[0]}')">${m[1]==='drop'?'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3s7 7.5 7 12a7 7 0 0 1-14 0c0-4.500 7-12 7-12z"/></svg>':`<i class=svi-${m[1]}></i>`}${m[2]}</button>`).join('')}</div>`) : '') +
+    (tWarna ? box('Warna Aksen', `<div class="cz-acc">${accDots}</div>`, all(tWarna,'Atur')) : '') +
+    (tSiap ? box('Tema', `<div class="cz-ths">${themeCards}</div><button type="button" class="cz-rst" onclick="tzReset()">Kembalikan ke default</button>`, all(tSiap)) : '') +
+    (tBg ? box('Background', row(tBg, `<div class="cz-fill" style="background:${bgCss}"></div>`, bgNm)) : '');
+  const pLetak =
+    (tBer ? box('Gaya Beranda', `<div class="cz-g3">${layouts}</div>`, all(tBer)) : '') +
+    ((tBar && bars) ? box('Gaya Bottom Bar', `<div class="cz-g2">${bars}</div>`, all(tBar)) : '');
+  const pHuruf = fonts.length ? (
+    box('Font', `<div class="cz-g3">${fontCards}</div>`, all(tFont)) +
+    box('Ukuran & Ketebalan', `
+      <div class="cz-fp" style="font-family:${escapeHtml(fontBody)}"><b>Contoh Judul SANN</b><span>Aku suka main di SANN Toolbox. 1234567890</span></div>
+      <div class="cz-sl"><label>Ukuran huruf <em id="fsVal">${DB.get('fontScale',100)}%</em></label><input type="range" min="85" max="130" step="5" value="${DB.get('fontScale',100)}" oninput="tzFontSize(this.value)"></div>
+      <div class="cz-sl"><label>Ketebalan huruf</label><div class="cz-seg">${[['thin','Tipis'],['normal','Normal'],['bold','Tebal'],['xbold','Sangat tebal']].map(w=>`<button type="button" class="${DB.get('fontWeight','normal')===w[0]?'on':''}" onclick="tzFontWeight('${w[0]}')">${w[1]}</button>`).join('')}</div></div>
+      <button type="button" class="cz-rst" onclick="tzFontReset()">Atur ulang font</button>`)
+  ) : '';
+  const pApp =
+    (tLoad ? box('Animasi Loading', row(tLoad, `<div class="cz-ld"><i></i><i></i><i></i></div>`, LOAD_NM[loadId]||loadId)) : '') +
+    ((tIkon && icons) ? box('Ikon Aplikasi', `<div class="cz-iks">${icons}</div>`, all(tIkon)) : '') +
+    (rest.length ? box('Lainnya', rest.map(t=>row(t, ic(t), t.desc)).join('')) : '');
 
   return `
     <style>
       .cz-wrap{--g1:${a};--g2:${b};}
-      .cz-sec{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:26px 2px 2px;font-weight:800;}
-      .cz-fs{display:flex;flex-direction:column;gap:12px;margin-top:6px;padding:14px;border-radius:18px;background:var(--surface);border:1px solid var(--border);}
-      .cz-fp{padding:12px 14px;border-radius:14px;background:var(--surface2);display:flex;flex-direction:column;gap:3px;}
-      .cz-fp b{font-size:17px;}.cz-fp span{font-size:13px;color:var(--muted);}
-      .cz-sl label{display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;margin-bottom:8px;}
-      .cz-sl label em{font-style:normal;color:var(--g1);}
-      .cz-sl input[type=range]{width:100%;accent-color:var(--g1);}
-      .cz-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
-      .cz-seg button{padding:9px 2px;border-radius:12px;border:2px solid var(--border);background:var(--surface2);color:var(--muted);font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;}
-      .cz-seg button.on{border-color:transparent;color:#fff;background:linear-gradient(135deg,var(--g1),var(--g2));}
-      .cz-rst{align-self:flex-start;padding:8px 14px;border-radius:99px;border:1px solid var(--border);background:none;color:var(--muted);font:inherit;font-size:12px;font-weight:800;cursor:pointer;}
-      .cz-h{display:flex;align-items:center;gap:9px;cursor:pointer;margin:20px 2px 10px;}
-      .cz-h.first{margin-top:6px;}
-      .cz-ic{width:32px;height:32px;border-radius:11px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:19px;
-        background:linear-gradient(135deg,color-mix(in srgb,var(--g1) 30%,var(--surface2)),color-mix(in srgb,var(--g2) 26%,var(--surface2)));}
-      .cz-ic .icon-img{width:100%;height:100%;object-fit:contain;padding:5px;box-sizing:border-box;}
-      .cz-h b{font-size:14.5px;}
-      .cz-open{margin-left:auto;font-style:normal;font-size:11px;font-weight:800;color:var(--g1);}
-      .cz-star{font-size:15px;opacity:.4;padding:2px;line-height:1;}
-      .cz-star.on{opacity:1;color:#f2c94c;}
+      .cz-hero{position:relative;overflow:hidden;border-radius:24px;padding:14px;border:1px solid var(--border);background:var(--bg);}
+      .cz-hbg{position:absolute;inset:0;}
+      .cz-hin{position:relative;display:flex;flex-direction:column;gap:9px;}
+      .cz-htop{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:16px;background:var(--surface);}
+      .cz-hav{width:30px;height:30px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--g1),var(--g2));}
+      .cz-htop div{display:flex;flex-direction:column;min-width:0;}
+      .cz-htop b{font-size:13.5px;}.cz-htop span{font-size:11px;color:var(--muted);}
+      .cz-htiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+      .cz-htiles i{height:38px;border-radius:12px;background:var(--surface);display:flex;align-items:center;justify-content:center;}
+      .cz-htiles i::after{content:'';width:16px;height:16px;border-radius:6px;background:linear-gradient(135deg,var(--g1),var(--g2));}
+      .cz-hbtn{height:10px;border-radius:99px;background:var(--surface);overflow:hidden;}
+      .cz-hbtn::after{content:'';display:block;height:100%;width:62%;border-radius:99px;background:linear-gradient(90deg,var(--g1),var(--g2));}
+      .cz-tabs{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:12px 0;padding:5px;border-radius:20px;background:var(--surface-fixed,var(--surface));border:1px solid var(--border);box-shadow:0 10px 20px -16px #000;}
+      .cz-tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border:0;border-radius:15px;background:none;color:var(--muted);font:inherit;font-size:11px;font-weight:800;cursor:pointer;}
+      .cz-tabs button.on{color:#fff;background:linear-gradient(135deg,var(--g1),var(--g2));}
+      .cz-tabs svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+      .cz-pane{display:none;flex-direction:column;gap:12px;}
+      .cz-pane.on{display:flex;}
+      .cz-main{scroll-margin-top:80px;}
+      .cz-card{padding:14px;border-radius:22px;background:var(--surface);border:1px solid var(--border);}
+      .cz-ch{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;}
+      .cz-ch h3{margin:0;font-size:14.5px;}
+      .cz-all{border:0;padding:5px 11px;border-radius:99px;background:var(--surface2);color:var(--text);font:inherit;font-size:11px;font-weight:800;cursor:pointer;}
       .cz-mode{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;position:relative;isolation:isolate;view-transition-name:cz-mode;}
       .cz-mode button{border:2px solid var(--border);cursor:pointer;border-radius:18px;padding:14px 8px;font-weight:800;font-size:14px;font-family:inherit;background:var(--surface);color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:6px;}
       .cz-mode button i{font-size:24px;}
@@ -11747,77 +11785,94 @@ CAT_RENDERERS['tampilan'] = function(c){
       ::view-transition-old(cz-mode){display:none;}
       ::view-transition-new(cz-mode){animation:none;}
       @media (prefers-reduced-motion:reduce){.cz-liq::after{animation:none;}}
-      .cz-row{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none;}
-      .cz-row::-webkit-scrollbar{display:none;}
-      .cz-ad{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;width:58px;}
-      .cz-dot{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;border:3px solid var(--surface);box-shadow:0 0 0 2px var(--border),0 6px 12px -6px rgba(0,0,0,.5);}
-      .cz-ad.on .cz-dot{box-shadow:0 0 0 3px var(--text),0 6px 12px -6px rgba(0,0,0,.5);}
+      .cz-acc{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 4px;}
+      .cz-ad{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;}
+      .cz-dot{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;border:3px solid var(--surface);}
+      .cz-ad.on .cz-dot{box-shadow:0 0 0 2.5px var(--text);}
       .cz-dl{font-size:10.5px;font-weight:700;color:var(--muted);}
       .cz-ad.on .cz-dl{color:var(--text);}
-      .cz-th{flex-shrink:0;width:104px;cursor:pointer;border-radius:18px;padding:5px;background:var(--surface);border:2px solid var(--border);}
-      .cz-th.on{border-color:var(--g1);}
-      .cz-th:active{transform:scale(.96);}
-      .cz-tp{position:relative;height:74px;border-radius:13px;overflow:hidden;}
-      .cz-tp i{position:absolute;left:8px;right:8px;bottom:8px;height:8px;border-radius:6px;}
-      .cz-te{position:absolute;left:8px;top:6px;font-size:22px;}
-      .cz-tpr{display:flex;align-items:center;justify-content:center;font-size:26px;background:var(--surface2);}
-      .cz-rsb{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--accent),var(--accent-end,var(--accent)));box-shadow:0 4px 14px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35);}
-      .cz-rsv{width:26px;height:26px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3));}
-      .cz-tn{font-size:11.5px;font-weight:700;padding:6px 3px 3px;text-align:center;}
-      .cz-fc{flex-shrink:0;cursor:pointer;padding:10px 16px;border-radius:999px;font-size:15px;white-space:nowrap;background:var(--surface);border:2px solid var(--border);}
-      .cz-fc.on{border-color:transparent;color:#fff;background:linear-gradient(135deg,var(--g1),var(--g2));}
-      .cz-ik{flex-shrink:0;width:84px;cursor:pointer;border-radius:18px;padding:5px;background:var(--surface);border:2px solid var(--border);}
-      .cz-ik.on{border-color:var(--g1);}
-      .cz-ik:active{transform:scale(.96);}
-      .cz-ik img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;display:block;}
-      .cz-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px;}
-      .cz-tile{position:relative;cursor:pointer;border-radius:20px;padding:9px 9px 12px;background:var(--surface);border:1px solid var(--border);}
-      .cz-tile:active{transform:scale(.97);border-color:var(--g1);}
-      .cz-prev{height:58px;border-radius:13px;margin-bottom:8px;display:flex;align-items:center;justify-content:center;background:var(--surface2);overflow:hidden;}
-      .cz-ld{display:flex;gap:7px;}
-      .cz-ld i{width:11px;height:11px;border-radius:50%;background:linear-gradient(135deg,var(--g1),var(--g2));animation:czB 1s ease-in-out infinite;}
+      .cz-ths{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
+      .cz-th{cursor:pointer;border-radius:16px;padding:3px;border:2px solid transparent;}
+      .cz-th.on{border-color:var(--g1);background:var(--surface2);}
+      .cz-th:active,.cz-op:active{transform:scale(.96);}
+      .cz-tp{position:relative;height:58px;border-radius:12px;overflow:hidden;}
+      .cz-tp i{position:absolute;left:7px;right:7px;bottom:7px;height:6px;border-radius:6px;}
+      .cz-te{position:absolute;left:6px;top:5px;}
+      .cz-tn{font-size:10.5px;font-weight:700;padding:5px 0 2px;text-align:center;line-height:1.2;}
+      .cz-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+      .cz-g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+      .cz-op{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-width:0;padding:11px 6px;border-radius:16px;cursor:pointer;text-align:center;background:var(--surface2);border:2px solid transparent;}
+      .cz-op.on{color:#fff;background:linear-gradient(135deg,var(--g1),var(--g2));}
+      .cz-op span{font-size:11.5px;font-weight:800;line-height:1.2;}
+      .cz-op>svg{width:100%;max-width:70px;height:auto;opacity:.75;}
+      .cz-op.on>svg{opacity:1;}
+      .cz-op strong{font-size:25px;line-height:1;}
+      .cz-bar .bxp{flex-shrink:0;}
+      .cz-line{display:flex;align-items:center;gap:12px;cursor:pointer;}
+      .cz-line+.cz-line{margin-top:12px;}
+      .cz-thumb{width:64px;height:52px;flex-shrink:0;border-radius:14px;overflow:hidden;background:var(--surface2);display:flex;align-items:center;justify-content:center;}
+      .cz-thumb .icon-img{width:32px;height:32px;object-fit:contain;}
+      .cz-fill{width:100%;height:100%;}
+      .cz-lt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;}
+      .cz-lt b{font-size:13px;}.cz-lt span{font-size:11.5px;color:var(--muted);}
+      .cz-line>em{font-style:normal;font-size:20px;color:var(--muted);}
+      .cz-ld{display:flex;gap:6px;}
+      .cz-ld i{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,var(--g1),var(--g2));animation:czB 1s ease-in-out infinite;}
       .cz-ld i:nth-child(2){animation-delay:.15s;} .cz-ld i:nth-child(3){animation-delay:.3s;}
-      @keyframes czB{0%,80%,100%{transform:translateY(0);opacity:.55}40%{transform:translateY(-9px);opacity:1}}
+      @keyframes czB{0%,80%,100%{transform:translateY(0);opacity:.55}40%{transform:translateY(-8px);opacity:1}}
       @media (prefers-reduced-motion:reduce){.cz-ld i{animation:none;}}
-      .cz-nm{display:flex;align-items:center;gap:8px;}
-      .cz-nm b{font-size:12.5px;line-height:1.2;}
-      .cz-tv{font-size:11px;color:var(--muted);margin:3px 0 0 38px;line-height:1.3;}
-      .cz-tile .cz-star{position:absolute;top:14px;right:14px;padding:3px;border-radius:50%;background:rgba(0,0,0,.4);color:#fff;opacity:.85;font-size:13px;}
-      .cz-tile .cz-star.on{color:#f2c94c;}
-      /* LANDSCAPE: tombol Gelap/Terang dan kartu Ganti Background / Ganti Animasi Loading dibuat lebih tinggi */
+      .cz-iks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
+      .cz-ik{cursor:pointer;border-radius:18px;padding:4px;border:2px solid transparent;}
+      .cz-ik.on{border-color:var(--g1);background:var(--surface2);}
+      .cz-ik img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;display:block;}
+      .cz-fp{padding:12px 14px;border-radius:14px;background:var(--surface2);display:flex;flex-direction:column;gap:3px;}
+      .cz-fp b{font-size:17px;}.cz-fp span{font-size:13px;color:var(--muted);}
+      .cz-sl{margin-top:14px;}
+      .cz-sl label{display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;margin-bottom:8px;}
+      .cz-sl label em{font-style:normal;color:var(--g1);}
+      .cz-sl input[type=range]{width:100%;accent-color:var(--g1);}
+      .cz-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+      .cz-seg button{padding:9px 2px;border-radius:12px;border:2px solid transparent;background:var(--surface2);color:var(--muted);font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;}
+      .cz-seg button.on{color:#fff;background:linear-gradient(135deg,var(--g1),var(--g2));}
+      .cz-rst{margin-top:12px;padding:8px 14px;border-radius:99px;border:1px solid var(--border);background:none;color:var(--muted);font:inherit;font-size:12px;font-weight:800;cursor:pointer;}
+      @media (orientation:portrait),(min-height:621px){ .cz-side{display:contents;} #content:has(.cz-wrap){overflow:visible;} }
       @media (orientation:landscape) and (max-height:620px){
-        .cz-mode button{padding:30px 8px;gap:8px;}
-        .cz-mode button i{font-size:30px;}
-        .cz-two .cz-tile{padding:12px 12px 16px;}
-        .cz-two .cz-prev{height:96px;margin-bottom:12px;}
+        .cz-cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:14px;align-items:start;}
+        .cz-side{position:sticky;top:0;}
+        .cz-tabs{position:static;margin:10px 0 0;}
+        .cz-htiles i{height:30px;}
+        .cz-g3{grid-template-columns:repeat(4,minmax(0,1fr));}
+        .cz-acc{grid-template-columns:repeat(5,minmax(0,1fr));}
       }
     </style>
     <div class="cz-wrap">
       <div class="back-link" onclick="nav('pengaturan-akun')">← Pengaturan</div>
       <h1 class="page-title">Tampilan</h1>
       <p class="page-sub">Mode, warna, tema, gaya aplikasi, dan font.</p>
-      ${tTema ? `<div class="cz-h first"><div class="cz-ic">${ic(tTema)}</div><b>Mode Tampilan</b></div>
-        <div class="cz-mode" style="--i:${tmModeIndex()}"><span class="cz-liq" aria-hidden="true"></span>${[['dark','moon','Gelap'],['light','sun','Terang'],['liquid','drop','Liquid']].map((m,i)=>`<button type="button" class="${i===tmModeIndex()?'on':''}" onclick="tmSetTheme('${m[0]}')">${m[1]==='drop'?'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3s7 7.5 7 12a7 7 0 0 1-14 0c0-4.500 7-12 7-12z"/></svg>':`<i class=svi-${m[1]}></i>`}${m[2]}</button>`).join('')}</div>` : ''}
-      ${tWarna ? `${head(tWarna,"Warna Aksen")}<div class="cz-row">${accDots}</div>` : ''}
-      ${tSiap ? `${head(tSiap,"Tema")}<div class="cz-row">${themeCards}</div>` : ''}
-      <div class="cz-two">
-        ${tBg ? `<div class="cz-tile" ${go(tBg)}><div class="cz-prev" style="background:${bgCss}"></div><div class="cz-nm"><div class="cz-ic">${ic(tBg)}</div><b>${tBg.nm}</b></div><div class="cz-tv">${escapeHtml(bgNm)}</div></div>` : ''}
-        ${tLoad ? `<div class="cz-tile" ${go(tLoad)}><div class="cz-prev"><div class="cz-ld"><i></i><i></i><i></i></div></div><div class="cz-nm"><div class="cz-ic">${ic(tLoad)}</div><b>${tLoad.nm}</b></div><div class="cz-tv">${escapeHtml(LOAD_NM[loadId]||loadId)}</div></div>` : ''}
+      <div class="cz-cols">
+        <div class="cz-side">
+          <div class="cz-hero" aria-hidden="true">
+            <div class="cz-hbg" style="${bgMode==='default'?'background:linear-gradient(135deg,color-mix(in srgb,var(--g1) 24%,transparent),color-mix(in srgb,var(--g2) 24%,transparent))':'background:'+bgCss}"></div>
+            <div class="cz-hin">
+              <div class="cz-htop"><i class="cz-hav"></i><div style="font-family:${escapeHtml(fontBody)}"><b>SANN Toolbox</b><span>Pratinjau tampilanmu</span></div></div>
+              <div class="cz-htiles"><i></i><i></i><i></i><i></i></div>
+              <div class="cz-hbtn"></div>
+            </div>
+          </div>
+          <div class="cz-tabs" role="tablist">${TABS.map(t=>`<button type="button" role="tab" data-t="${t[0]}" class="${tab===t[0]?'on':''}" onclick="czSetTab('${t[0]}')"><svg viewBox="0 0 24 24">${t[2]}</svg><span>${t[1]}</span></button>`).join('')}</div>
+        </div>
+        <div class="cz-main">${panel('warna',pWarna)}${panel('letak',pLetak)}${panel('huruf',pHuruf)}${panel('app',pApp)}</div>
       </div>
-      <div class="cz-sec">Tampilan & Aplikasi</div>
-      ${tBer ? `${head(tBer,"Gaya Beranda")}<div class="cz-row">${HOME_LAYOUTS.map(x=>`<div class="cz-fc ${DB.get('homeLayout','klasik')===x.k?'on':''}" onclick="homeSetLayout('${x.k}')">${x.nm}</div>`).join('')}</div>` : ''}
-      ${(tBar && window.BNX_STYLES) ? `${head(tBar,"Gaya Bottom Bar")}<div class="cz-row">${BNX_STYLES.map(s=>`<div class="cz-fc ${DB.get('bnStyle','default')===s.id?'on':''}" onclick="bnxPick('${s.id}')">${escapeHtml(s.nm)}</div>`).join('')}</div>` : ''}
-      ${(tIkon && window.SANN_ICONS) ? `${head(tIkon,"Ganti Ikon Aplikasi")}<div class="cz-row">${window.SANN_ICONS.map(x=>`<div class="cz-ik ${sannIconCur()===x.k?'on':''}" onclick="sannIconPick('${x.k}')"><img src="${x.src}" alt=""><div class="cz-tn">${escapeHtml(x.nm)}</div></div>`).join('')}</div>` : ''}
-      ${fonts.length ? `${tFont ? head(tFont,"Font") : '<div class="cz-sec">Font</div>'}
-        <div class="cz-row">${fontChips}</div>
-        <div class="cz-fs">
-          <div class="cz-fp" style="font-family:${escapeHtml((FONT_CHOICES.find(x=>x.id===curFont)||FONT_CHOICES[0]).body)}"><b>Contoh Judul SANN</b><span>Aku suka main di SANN Toolbox. 1234567890</span></div>
-          <div class="cz-sl"><label>Ukuran huruf <em id="fsVal">${DB.get('fontScale',100)}%</em></label><input type="range" min="85" max="130" step="5" value="${DB.get('fontScale',100)}" oninput="tzFontSize(this.value)"></div>
-          <div class="cz-sl"><label>Ketebalan huruf</label><div class="cz-seg">${[['thin','Tipis'],['normal','Normal'],['bold','Tebal'],['xbold','Sangat tebal']].map(w=>`<button type="button" class="${DB.get('fontWeight','normal')===w[0]?'on':''}" onclick="tzFontWeight('${w[0]}')">${w[1]}</button>`).join('')}</div></div>
-          <button type="button" class="cz-rst" onclick="tzFontReset()">Atur ulang font</button>
-        </div>` : ''}
     </div>
   `;
+};
+window.czSetTab = function(k){
+  window._czTab = k;
+  document.querySelectorAll('.cz-tabs button').forEach(x=>x.classList.toggle('on', x.dataset.t===k));
+  document.querySelectorAll('.cz-pane').forEach(x=>x.classList.toggle('on', x.dataset.t===k));
+  const m = document.querySelector('.cz-main');
+  if(m && m.getBoundingClientRect().top < 60) m.scrollIntoView({block:'start'});
+  try{ playSfx('select',1.0); }catch(e){}
 };
 
 /* ---- SANN Dark Room v2: rak buku tua, pintu terlarang, arsip detektif (tanpa kartu atas) ---- */
@@ -12592,6 +12647,10 @@ Profil|Profile|个人资料|プロフィール|프로필|Perfil|Profil|Profil
 Pengaturan|Settings|设置|設定|설정|Ajustes|Paramètres|Einstellungen
 Pengaturan Profil|Profile Settings|个人资料设置|プロフィール設定|프로필 설정|Ajustes del perfil|Paramètres du profil|Profileinstellungen
 Tampilan|Appearance|外观|外観|화면|Apariencia|Apparence|Darstellung
+Warna|Colors|颜色|カラー|색상|Colores|Couleurs|Farben
+Tata Letak|Layout|布局|レイアウト|레이아웃|Diseño|Disposition|Layout
+Huruf|Text|文字|文字|글자|Letras|Texte|Schrift
+Aplikasi|App|应用|アプリ|앱|App|Appli|App
 Keamanan Akun|Account Security|账号安全|アカウントのセキュリティ|계정 보안|Seguridad de la cuenta|Sécurité du compte|Kontosicherheit
 Cadangkan & Pulihkan|Backup & Restore|备份与恢复|バックアップと復元|백업 및 복원|Copia y restauración|Sauvegarde et restauration|Sichern & Wiederherstellen
 Cadangkan|Back up|备份|バックアップ|백업|Respaldar|Sauvegarder|Sichern
